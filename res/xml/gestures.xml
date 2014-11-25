@@ -94,6 +94,14 @@
         android:fragment="co.aospa.settings.gestures.VolumeButtonMusicControlGestureSettings"
         settings:controller="co.aospa.settings.gestures.VolumeButtonMusicControlPreferenceController" />
 
+    <co.aospa.framework.preference.SystemSettingListPreference
+        android:key="volume_key_cursor_control"
+        android:title="@string/volbtn_cursor_control_title"
+        android:dialogTitle="@string/volbtn_cursor_control_title"
+        android:entries="@array/volbtn_cursor_control_entries"
+        android:entryValues="@array/volbtn_cursor_control_values"
+        android:defaultValue="0" />
+
     <Preference
         android:key="three_finger_gesture_summary"
         android:title="@string/three_finger_gesture"
