@@ -677,4 +677,16 @@
     <!-- Face unlock: only start after swiping up on the lock screen -->
     <string name="security_settings_face_require_swipe_title">Swipe up to use Face Unlock</string>
     <string name="security_settings_face_require_swipe_summary">Only look for your face after you swipe up on the lock screen</string>
+    <!-- Notification sound timeout -->
+    <string name="app_notification_sound_timeout_title">Minimum time between notification sounds</string>
+    <string name="app_notification_sound_timeout_summary_template">Allow sounds or vibration no more than once every <xliff:g id="duration">%1$s</xliff:g></string>
+    <string name="app_notification_sound_timeout_summary_cooldown_override">Allow sounds or vibration no more than once every <xliff:g id="duration">%1$s</xliff:g>. Overrides Notification cooldown for this app.</string>
+    <string name="app_notification_sound_timeout_value_none">No restriction</string>
+    <string name="app_notification_sound_timeout_value_none_cooldown">No restriction (using Notification cooldown)</string>
+    <string name="app_notification_sound_timeout_value_10_seconds">10 seconds</string>
+    <string name="app_notification_sound_timeout_value_30_seconds">30 seconds</string>
+    <string name="app_notification_sound_timeout_value_1_minute">1 minute</string>
+    <string name="app_notification_sound_timeout_value_5_minutes">5 minutes</string>
+    <string name="app_notification_sound_timeout_value_15_minutes">15 minutes</string>
+    <string name="app_notification_sound_timeout_value_30_minutes">30 minutes</string>
 </resources>
