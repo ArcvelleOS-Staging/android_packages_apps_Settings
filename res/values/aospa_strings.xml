@@ -517,4 +517,7 @@
 
     <string name="ambient_show_settings_icons_title">Show ambient display icons</string>
     <string name="ambient_show_settings_icons_summary">Use icons beside battery and temperature readings.</string>
+
+    <string name="doze_double_tap_title">Double tap to check phone</string>
+    <string name="doze_double_tap_summary">When double tap is set to wake, show the ambient display instead of the lock screen</string>
 </resources>
