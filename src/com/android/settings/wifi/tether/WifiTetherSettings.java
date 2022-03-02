@@ -84,6 +84,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     @VisibleForTesting
     static final String KEY_WIFI_TETHER_NETWORK_PASSWORD = "wifi_tether_network_password";
     @VisibleForTesting
+    static final String KEY_WIFI_TETHER_HIDDEN_SSID =
+            WifiTetherHiddenSsidPreferenceController.PREF_KEY;
+    @VisibleForTesting
     static final String KEY_WIFI_TETHER_AUTO_OFF = "wifi_tether_auto_turn_off";
     @VisibleForTesting
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
@@ -111,6 +114,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 // QTI_END: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
     @VisibleForTesting
     WifiTetherSecurityPreferenceController mSecurityPreferenceController;
+    @VisibleForTesting
+    WifiTetherHiddenSsidPreferenceController mHiddenSsidPrefController;
     @VisibleForTesting
     WifiTetherAutoOffPreferenceController mWifiTetherAutoOffPreferenceController;
 
@@ -239,6 +244,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             mWifiTetherAutoOffPreferenceController =
                     use(WifiTetherAutoOffPreferenceController.class);
         }
+        mHiddenSsidPrefController = use(WifiTetherHiddenSsidPreferenceController.class);
         mSecurityPreferenceController = use(WifiTetherSecurityPreferenceController.class);
         mPasswordPreferenceController = use(WifiTetherPasswordPreferenceController.class);
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
@@ -326,6 +332,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             WifiTetherBasePreferenceController.OnTetherConfigUpdateListener listener) {
         final List<AbstractPreferenceController> controllers = new ArrayList<>();
         controllers.add(new WifiTetherSSIDPreferenceController(context, listener));
+        controllers.add(new WifiTetherHiddenSsidPreferenceController(context, listener));
         controllers.add(new WifiTetherSecurityPreferenceController(context, listener));
         controllers.add(new WifiTetherPasswordPreferenceController(context, listener));
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
@@ -411,6 +418,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     SoftApConfiguration buildNewConfig() {
         SoftApConfiguration currentConfig = mWifiTetherViewModel.getSoftApConfiguration();
         SoftApConfiguration.Builder configBuilder = new SoftApConfiguration.Builder(currentConfig);
+        if (mHiddenSsidPrefController != null) {
+            configBuilder.setHiddenSsid(mHiddenSsidPrefController.isHiddenSsidEnabled());
+        }
         if (!isCatalystEnabled()) {
             configBuilder.setSsid(mSSIDPreferenceController.getSSID());
             configBuilder.setAutoShutdownEnabled(
@@ -475,6 +485,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                     .updateDisplay();
         }
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
+        use(WifiTetherHiddenSsidPreferenceController.class).updateDisplay();
         use(WifiTetherSecurityPreferenceController.class)
                 .updateDisplay();
         use(WifiTetherPasswordPreferenceController.class)
@@ -523,6 +534,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                 keys.add(KEY_WIFI_HOTSPOT_SECURITY);
                 keys.add(KEY_WIFI_TETHER_NETWORK_PASSWORD);
                 keys.add(KEY_WIFI_TETHER_AUTO_OFF);
+                keys.add(KEY_WIFI_TETHER_HIDDEN_SSID);
                 keys.add(KEY_WIFI_TETHER_NETWORK_AP_BAND);
                 keys.add(KEY_WIFI_TETHER_MAXIMIZE_COMPATIBILITY);
                 keys.add(KEY_WIFI_HOTSPOT_SPEED);
