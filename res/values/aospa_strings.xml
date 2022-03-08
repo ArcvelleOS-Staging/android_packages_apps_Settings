@@ -666,4 +666,11 @@
     <!-- WiFi hotspot manager-->
     <string name="wifi_hotspot_hidden_ssid_title">Hidden network</string>
     <string name="wifi_hotspot_hidden_ssid_summary">Your mobile hotspot\'s name won\'t appear in the list of available WLAN networks.</string>
+    <string name="hotspot_timeout_default">Use device default</string>
+    <string name="hotspot_timeout_5">5 minutes</string>
+    <string name="hotspot_timeout_10">10 minutes</string>
+    <string name="hotspot_timeout_15">15 minutes</string>
+    <string name="hotspot_timeout_30">30 minutes</string>
+    <string name="hotspot_timeout_60">1 hour</string>
+    <string name="hotspot_timeout_off">Never</string>
 </resources>
