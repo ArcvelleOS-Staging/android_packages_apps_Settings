@@ -49,10 +49,12 @@
         android:title="@string/wifi_hotspot_hidden_ssid_title"
         android:summary="@string/wifi_hotspot_hidden_ssid_summary" />
 
-    <SwitchPreferenceCompat
+    <ListPreference
         android:key="wifi_tether_auto_turn_off"
         android:title="@string/wifi_hotspot_auto_off_title"
-        android:summary="@string/wifi_hotspot_auto_off_summary"/>
+        android:persistent="false"
+        android:entries="@array/hotspot_idle_timeout_entries"
+        android:entryValues="@array/hotspot_idle_timeout_values" />
 
     <PreferenceCategory
         android:key="hotspot_data_limit_category"

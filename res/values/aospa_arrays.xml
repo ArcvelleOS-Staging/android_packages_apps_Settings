@@ -194,4 +194,22 @@
         <item>1</item>
         <item>2</item>
     </string-array>
+    <string-array name="hotspot_idle_timeout_entries" translatable="false">
+        <item>@string/hotspot_timeout_default</item>
+        <item>@string/hotspot_timeout_5</item>
+        <item>@string/hotspot_timeout_10</item>
+        <item>@string/hotspot_timeout_15</item>
+        <item>@string/hotspot_timeout_30</item>
+        <item>@string/hotspot_timeout_60</item>
+        <item>@string/hotspot_timeout_off</item>
+    </string-array>
+    <string-array name="hotspot_idle_timeout_values" translatable="false">
+        <item>-1</item>
+        <item>300000</item>
+        <item>600000</item>
+        <item>900000</item>
+        <item>1800000</item>
+        <item>3600000</item>
+        <item>0</item>
+    </string-array>
 </resources>

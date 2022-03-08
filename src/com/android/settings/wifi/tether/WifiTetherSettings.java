@@ -423,8 +423,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         }
         if (!isCatalystEnabled()) {
             configBuilder.setSsid(mSSIDPreferenceController.getSSID());
-            configBuilder.setAutoShutdownEnabled(
-                    mWifiTetherAutoOffPreferenceController.isEnabled());
+            mWifiTetherAutoOffPreferenceController.updateConfig(configBuilder);
         }
         int securityType =
                 mWifiTetherViewModel.isSpeedFeatureAvailable()
@@ -481,8 +480,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 
     private void updateDisplayWithNewConfig() {
         if (!isCatalystEnabled()) {
-            use(WifiTetherSSIDPreferenceController.class)
-                    .updateDisplay();
+            use(WifiTetherSSIDPreferenceController.class).updateDisplay();
+            use(WifiTetherAutoOffPreferenceController.class).updateDisplay();
         }
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
         use(WifiTetherHiddenSsidPreferenceController.class).updateDisplay();
