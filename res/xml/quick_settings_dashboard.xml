@@ -92,4 +92,14 @@
             android:fragment="com.android.settings.display.QSDataUsageSettings"
             settings:controller="com.android.settings.display.QSDataUsagePreferenceController" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="quick_settings_lock_screen_category"
+        android:title="@string/quick_settings_lock_screen_category">
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="secure_lockscreen_qs_disabled"
+            android:title="@string/quick_settings_secure_lock_screen_title"
+            android:summary="@string/quick_settings_secure_lock_screen_summary"
+            android:defaultValue="false" />
+    </PreferenceCategory>
 </PreferenceScreen>
