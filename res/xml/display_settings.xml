@@ -313,6 +313,14 @@
             android:summary="@string/qs_show_data_usage_summary"
             android:defaultValue="true" />
 
+        <co.aospa.framework.preference.SecureSettingListPreference
+            android:key="qs_data_usage_cycle_type"
+            android:title="@string/qs_data_usage_cycle_type_title"
+            android:entries="@array/qs_data_usage_cycle_type_entries"
+            android:entryValues="@array/qs_data_usage_cycle_type_values"
+            android:dependency="qs_show_data_usage"
+            android:defaultValue="0" />
+
         <SwitchPreferenceCompat
             android:key="qs_tile_alternate_color"
             android:title="@string/qs_tile_alternate_color_title"
