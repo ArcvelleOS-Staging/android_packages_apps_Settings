@@ -299,6 +299,8 @@
     <string name="no_storage_restriction_summary">Allow full access to Android/data and Android/obb directories</string>
     <string name="disable_flash_sms_title">Disable Flash SMS pop-ups</string>
     <string name="disable_flash_sms_summary">Receive flash SMS as regular text messages</string>
+    <string name="override_mock_location_title">Override mock location restrictions</string>
+    <string name="override_mock_location_summary">Report test locations as real to apps that check the Android mock location flag</string>
     <!-- Spoofing configuration -->
     <string name="spoof_settings_title">Spoofing</string>
     <string name="auto_select">Auto-select</string>
