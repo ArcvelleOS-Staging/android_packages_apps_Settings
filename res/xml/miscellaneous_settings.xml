@@ -69,6 +69,12 @@
         android:summary="@string/disable_flash_sms_summary"
         android:defaultValue="false" />
 
+    <co.aospa.framework.preference.SecureSettingSwitchPreference
+        android:key="override_mock_location"
+        android:title="@string/override_mock_location_title"
+        android:summary="@string/override_mock_location_summary"
+        android:defaultValue="false" />
+
     <Preference
         android:key="hybrid_rendering_settings"
         android:title="@string/hybrid_rendering_title"
