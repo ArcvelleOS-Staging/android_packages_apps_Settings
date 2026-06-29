@@ -234,4 +234,21 @@ public class BackupSettingsHelper {
         }
         return null;
     }
+
+    public static Intent localBackup(Context context) {
+        if ((!"vanilla".equals(android.os.SystemProperties.get("ro.aospa.build.flavor")) && !"gapps".equals(android.os.SystemProperties.get("ro.aospa.build.flavor")))
+                || android.os.UserHandle.myUserId() != android.os.UserHandle.USER_SYSTEM
+                || !context.getSystemService(android.os.UserManager.class).isUserUnlocked()
+                || context.getSystemService(android.app.admin.DevicePolicyManager.class)
+                        .isDeviceManaged()) return null;
+        Intent intent = new Intent("android.settings.APP_DATA_BACKUP_SETTINGS")
+                .setPackage("com.android.appdatabackup");
+        android.content.pm.ActivityInfo info = intent.resolveActivityInfo(
+                context.getPackageManager(), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+                        | android.content.pm.PackageManager.MATCH_SYSTEM_ONLY);
+        if (info == null || !info.enabled || !info.exported
+                || !"com.android.appdatabackup".equals(info.packageName)
+                || !info.applicationInfo.isSystemApp()) return null;
+        return intent.setClassName(info.packageName, info.name);
+    }
 }
