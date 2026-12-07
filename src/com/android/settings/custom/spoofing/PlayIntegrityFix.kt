@@ -55,7 +55,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                         PIF_CONFIG_KEY,
                         normalized
                     )
-                    killPackage(VENDING_PACKAGE)
+                    killGmsTargets()
                     toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
                     refreshStatus()
                 } catch (e: Exception) {
@@ -192,7 +192,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             PIF_CONFIG_KEY, result.pifData.toString(2))) {
                             "Could not save profile"
                         }
-                        killPackage(VENDING_PACKAGE)
+                        killGmsTargets()
                         toast(getString(R.string.pif_auto_applied, result.model))
                         refreshStatus()
                     }
@@ -292,7 +292,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             PIF_CONFIG_KEY,
                             result.pifData.toString(2)
                         )
-                        killPackage(VENDING_PACKAGE)
+                        killGmsTargets()
                         toast(getString(R.string.pif_fetched_model, result.model))
                         refreshStatus()
                     }
@@ -310,10 +310,12 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         }
     }
 
-    private fun killPackage(pkg: String) {
+    private fun killGmsTargets() {
         try {
             val am = requireContext().getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            am.forceStopPackage(pkg)
+            am.forceStopPackage(VENDING_PACKAGE)
+            am.forceStopPackage(GMS_PACKAGE)
+            am.forceStopPackage(DROIDGUARD_PACKAGE)
         } catch (_: Exception) {}
     }
 
@@ -332,6 +334,9 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private const val FLASH_API = "https://content-flashstation-pa.googleapis.com/v1/builds"
         private const val PIXEL_BULLETIN_URL = "https://source.android.com/docs/security/bulletin/pixel"
         private const val VENDING_PACKAGE = "com.android.vending"
+        private const val GMS_PACKAGE = "com.google.android.gms"
+        private const val DROIDGUARD_PACKAGE = "com.google.android.gms.unstable"
+        private const val MAX_QPR = 4
 
         private val DEVICE_MODEL_MAP = mapOf(
             "oriole" to "Pixel 6",
@@ -355,7 +360,32 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             "mustang" to "Pixel 10 Pro XL",
             "rango" to "Pixel 10 Pro Fold",
             "stallion" to "Pixel 10a",
+            "cubs" to "Pixel 11",
+            "grizzly" to "Pixel 11 Pro",
+            "kodiak" to "Pixel 11 Pro XL",
+            "yogi" to "Pixel 11 Pro Fold",
+            "formosan" to "Pixel 11a",
+            "galago" to "Pixel 12",
+            "sasquatch" to "Pixel 12 Pro",
+            "silverback" to "Pixel 12 Pro XL",
+            "capuchin" to "Pixel 12 Pro Fold",
         )
+
+        private val DEVICE_INITIAL_SDK = mapOf(
+            "oriole" to 31, "raven" to 31,
+            "bluejay" to 32,
+            "panther" to 33, "cheetah" to 33, "lynx" to 33, "felix" to 33, "tangorpro" to 33,
+            "shiba" to 34, "husky" to 34, "akita" to 34,
+            "tokay" to 34, "caiman" to 34, "komodo" to 34, "comet" to 34,
+            "tegu" to 35,
+            "stallion" to 35,
+            "frankel" to 36, "blazer" to 36, "mustang" to 36, "rango" to 36,
+            "cubs" to 37, "grizzly" to 37, "kodiak" to 37, "yogi" to 37, "formosan" to 37,
+            "galago" to 38, "sasquatch" to 38, "silverback" to 38, "capuchin" to 38,
+        )
+
+        private fun initialSdkIntFor(device: String): String =
+            (DEVICE_INITIAL_SDK[device] ?: 32).toString()
 
         /**
          * Reads the config from a JSON string (stored in Settings.Secure).
@@ -434,7 +464,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 put("RELEASE", if (release == "CANARY") releaseForBuildId(id) else release)
                 put("SECURITY_PATCH", patch)
                 put("DEVICE_INITIAL_SDK_INT", initialSdk.toString())
-                put("SDK_INT", "32")
                 put("DEBUG", false)
             }
             return PifFetchResult.Success(model, json)
@@ -469,16 +498,10 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 for (device in devices.shuffled().take(4)) {
                     val result = buildCanaryPifFromDevice(device, apiKey)
                     if (result is PifFetchResult.Success) {
-                        val initialSdk = when (device.device) {
-                            "oriole", "raven" -> 31
-                            "bluejay" -> 32
-                            "panther", "cheetah", "lynx", "felix", "tangorpro" -> 33
-                            "shiba", "husky", "akita", "tokay", "caiman", "komodo", "comet" -> 34
-                            "tegu", "stallion" -> 35
-                            "frankel", "blazer", "mustang", "rango" -> 36
-                            else -> continue
-                        }
-                        result.pifData.put("DEVICE_INITIAL_SDK_INT", initialSdk.toString())
+                        result.pifData.put(
+                            "DEVICE_INITIAL_SDK_INT",
+                            initialSdkIntFor(device.device)
+                        )
                         return result
                     }
                 }
@@ -516,36 +539,47 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             data class Error(val message: String) : PifFetchResult()
         }
 
+        private fun fetchOtaDevices(path: String): List<PifDevice>? = try {
+            val otaHtml = URL("$GOOGLE_URL/about/versions/$path/download-ota")
+                .readText(StandardCharsets.UTF_8)
+            val otaList = Regex("""href="(https://dl\.google\.com/[^"]*ota/([^/"]+_beta)[^"]*?)"""")
+                .findAll(otaHtml).map { it.groupValues[1] to it.groupValues[2] }.toList()
+            if (otaList.isEmpty()) null else {
+                val devices = mutableListOf<PifDevice>()
+                val seen = mutableSetOf<String>()
+                for ((otaUrl, product) in otaList) {
+                    val device = product.replace("_beta", "")
+                    if (!seen.add(device)) continue
+                    val model = DEVICE_MODEL_MAP[device] ?: device
+                    devices.add(PifDevice(product, device, model, otaUrl))
+                }
+                devices.ifEmpty { null }
+            }
+        } catch (_: Exception) { null }
+
         /**
-         * Phase 1: Scrape Google developer site to find all available beta devices.
+         * Phase 1: Scrape Google developer site to find all available beta devices,
+         * probing both base and QPR beta OTA pages.
          */
         private fun fetchAvailableDevices(): List<PifDevice> {
             val versionsHtml = URL("$GOOGLE_URL/about/versions").readText(StandardCharsets.UTF_8)
-            val knownVersions = Regex("""https://developer\.android\.com/about/versions/(\d+)""")
+            val knownVersions = Regex("""(?:https://developer\.android\.com)?/about/versions/(\d+)""")
                 .findAll(versionsHtml).map { it.groupValues[1].toInt() }.toSet().sortedDescending()
 
             val maxVersion = knownVersions.firstOrNull() ?: return emptyList()
             val versions = listOf(maxVersion + 1) + knownVersions
 
             for (version in versions) {
-                try {
-                    val downloadUrl = "$GOOGLE_URL/about/versions/$version/download-ota"
-                    val otaHtml = URL(downloadUrl).readText(StandardCharsets.UTF_8)
-                    val otaList = Regex("""href="(https://dl\.google\.com/[^"]*ota/([^/"]+_beta)[^"]*?)"""")
-                        .findAll(otaHtml).map { it.groupValues[1] to it.groupValues[2] }.toList()
-                    if (otaList.isEmpty()) continue
+                val linkedQpr = try {
+                    Regex("""href="/about/versions/$version/qpr(\d+)/download""")
+                        .findAll(URL("$GOOGLE_URL/about/versions/$version").readText(StandardCharsets.UTF_8))
+                        .map { it.groupValues[1].toInt() }.toSet()
+                } catch (_: Exception) { emptySet() }
 
-                    val devices = mutableListOf<PifDevice>()
-                    val seen = mutableSetOf<String>()
-                    for ((otaUrl, product) in otaList) {
-                        val device = product.replace("_beta", "")
-                        if (device in seen) continue
-                        seen.add(device)
-                        val model = DEVICE_MODEL_MAP[device] ?: device
-                        devices.add(PifDevice(product, device, model, otaUrl))
-                    }
-                    if (devices.isNotEmpty()) return devices
-                } catch (_: Exception) { continue }
+                for (qpr in (linkedQpr + (1..MAX_QPR)).sortedDescending()) {
+                    fetchOtaDevices("$version/qpr$qpr")?.let { return it }
+                }
+                fetchOtaDevices("$version")?.let { return it }
             }
             return emptyList()
         }
@@ -589,9 +623,8 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     put("PRODUCT", pifDevice.product)
                     put("RELEASE", release)
                     put("SECURITY_PATCH", securityPatch)
-                    put("DEVICE_INITIAL_SDK_INT", "21")
+                    put("DEVICE_INITIAL_SDK_INT", initialSdkIntFor(pifDevice.device))
                     put("DEBUG", false)
-                    put("SDK_INT", "32")
                 }
                 return PifFetchResult.Success(pifDevice.model, pifJson)
             } catch (e: Exception) {
@@ -602,7 +635,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private fun fetchAvailableCanaryDevices(): Pair<List<PifDevice>, String?> {
             try {
                 val versionsHtml = URL("$GOOGLE_URL/about/versions").readText(StandardCharsets.UTF_8)
-                val knownVersions = Regex("""https://developer\.android\.com/about/versions/(\d+)""")
+                val knownVersions = Regex("""(?:https://developer\.android\.com)?/about/versions/(\d+)""")
                     .findAll(versionsHtml).map { it.groupValues[1].toInt() }.toSet().sortedDescending()
 
                 val maxVersion = knownVersions.firstOrNull() ?: return emptyList<PifDevice>() to null
@@ -612,41 +645,55 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     """<tr id="([^"]+)">\s*<td[^>]*>([^<]+)</td>""",
                     RegexOption.DOT_MATCHES_ALL
                 )
+                val apiKeyRegex = Regex("""AIza[0-9A-Za-z_-]{35}""")
 
                 for (version in versions) {
                     try {
                         val latestHtml = URL("$GOOGLE_URL/about/versions/$version")
                             .readText(StandardCharsets.UTF_8)
-                        val qprPath = Regex("""href="(/about/versions/$version/qpr(\d+)/download-ota)"""")
-                            .findAll(latestHtml)
-                            .map { it.groupValues[2].toInt() to it.groupValues[1] }
-                            .maxByOrNull { it.first }
-                            ?.second ?: continue
+                        val pages = Regex(
+                            """href="(/about/versions/$version(?:/qpr(\d+))?/download(?:-ota)?)""""
+                        ).findAll(latestHtml)
+                            .map { it.groupValues[1] to (it.groupValues[2].toIntOrNull() ?: 0) }
+                            .toList()
+                        if (pages.isEmpty()) continue
 
-                        val fiHtml = URL("$GOOGLE_URL$qprPath").readText(StandardCharsets.UTF_8)
-
-                        val devices = mutableListOf<PifDevice>()
-                        val seen = mutableSetOf<String>()
-                        rowPattern.findAll(fiHtml).forEach { match ->
-                            val device = match.groupValues[1]
-                            if (device in seen) return@forEach
-                            seen.add(device)
-                            val model = match.groupValues[2].trim()
-                                .ifEmpty { DEVICE_MODEL_MAP[device] ?: device }
-                            devices.add(
-                                PifDevice(
-                                    product = "${device}_beta",
-                                    device = device,
-                                    model = model,
-                                    otaUrl = "",
-                                )
-                            )
-                        }
+                        val newestQpr = pages.maxOf { it.second }
+                        val devices = pages.filter { it.second == newestQpr }
+                            .map { it.first }
+                            .distinct()
+                            .mapNotNull { path ->
+                                try {
+                                    val html = URL("$GOOGLE_URL$path").readText(StandardCharsets.UTF_8)
+                                    val list = mutableListOf<PifDevice>()
+                                    val seen = mutableSetOf<String>()
+                                    rowPattern.findAll(html).forEach { match ->
+                                        val device = match.groupValues[1]
+                                        if (!seen.add(device)) return@forEach
+                                        val model = match.groupValues[2].trim()
+                                            .ifEmpty { DEVICE_MODEL_MAP[device] ?: device }
+                                        list.add(
+                                            PifDevice(
+                                                product = "${device}_beta",
+                                                device = device,
+                                                model = model,
+                                                otaUrl = "",
+                                            )
+                                        )
+                                    }
+                                    list.ifEmpty { null }
+                                } catch (_: Exception) { null }
+                            }
+                            .maxByOrNull { it.size }
+                            .orEmpty()
 
                         if (devices.isEmpty()) continue
 
                         val flashHtml = URL(FLASH_URL).readText(StandardCharsets.UTF_8)
-                        val apiKey = Regex("""AIza[0-9A-Za-z_-]{35}""").find(flashHtml)?.value
+                        val clientConfig = Regex("""data-client-config="([^"]*)"""")
+                            .find(flashHtml)?.groupValues?.get(1)
+                        val apiKey = clientConfig?.let { apiKeyRegex.find(it)?.value }
+                            ?: apiKeyRegex.find(flashHtml)?.value
 
                         return devices to apiKey
                     } catch (_: Exception) { continue }
@@ -731,9 +778,8 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     put("PRODUCT", pifDevice.product)
                     put("RELEASE", releaseForBuildId(id))
                     put("SECURITY_PATCH", securityPatch)
-                    put("DEVICE_INITIAL_SDK_INT", "32")
+                    put("DEVICE_INITIAL_SDK_INT", initialSdkIntFor(pifDevice.device))
                     put("DEBUG", false)
-                    put("SDK_INT", "32")
                 }
 
                 return PifFetchResult.Success(pifDevice.model, pifJson)
