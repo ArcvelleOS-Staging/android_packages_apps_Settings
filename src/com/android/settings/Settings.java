@@ -407,7 +407,14 @@ public class Settings extends SettingsActivity {
             return false;
         }
     }
-    public static class RunningServicesActivity extends SettingsActivity { /* empty */ }
+    public static class RunningServicesActivity extends SubSettings {
+        @Override
+        protected boolean isValidFragment(String fragmentName) {
+            // This activity is exported. Only allow its declared destination.
+            return com.android.settings.applications.RunningServices.class.getName()
+                    .equals(fragmentName);
+        }
+    }
     public static class BatterySaverSettingsActivity extends SettingsActivity { /* empty */ }
     public static class BatterySaverScheduleSettingsActivity extends SettingsActivity { /* empty */ }
     public static class AccountSyncSettingsActivity extends SettingsActivity { /* empty */ }
