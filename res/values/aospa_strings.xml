@@ -505,4 +505,7 @@
 
     <string name="power_off_verify_title">Verify before power off</string>
     <string name="power_off_verify_summary">Unlock the phone before turning it off or restarting from the lock screen.</string>
+
+    <string name="lockscreen_battery_info_title">Charging info</string>
+    <string name="lockscreen_battery_info_summary">Show battery current, voltage, estimated power and temperature while charging.</string>
 </resources>
