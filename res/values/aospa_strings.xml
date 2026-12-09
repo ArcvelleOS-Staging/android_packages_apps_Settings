@@ -502,4 +502,7 @@
 
     <string name="screenshot_clipboard_only_title">Copy screenshots to clipboard</string>
     <string name="screenshot_clipboard_only_summary">Skip automatic storage for regular screenshots. Tap Save on the preview to keep a copy.</string>
+
+    <string name="power_off_verify_title">Verify before power off</string>
+    <string name="power_off_verify_summary">Unlock the phone before turning it off or restarting from the lock screen.</string>
 </resources>
