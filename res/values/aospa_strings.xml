@@ -508,4 +508,13 @@
 
     <string name="lockscreen_battery_info_title">Charging info</string>
     <string name="lockscreen_battery_info_summary">Show battery current, voltage, estimated power and temperature while charging.</string>
+
+    <string name="ambient_bottom_title">Ambient display battery details</string>
+    <string name="ambient_battery_disable_title">Hidden</string>
+    <string name="ambient_battery_percent_title">Battery level</string>
+    <string name="ambient_battery_both_title">Battery level and temperature</string>
+    <string name="ambient_battery_cpu_battery_temperature_title">Battery level, battery and CPU temperatures when available</string>
+
+    <string name="ambient_show_settings_icons_title">Show ambient display icons</string>
+    <string name="ambient_show_settings_icons_summary">Use icons beside battery and temperature readings.</string>
 </resources>
