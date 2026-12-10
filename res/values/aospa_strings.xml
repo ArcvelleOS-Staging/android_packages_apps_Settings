@@ -499,4 +499,7 @@
     <string name="status_bar_clock_date_style_lowercase">Lowercase</string>
     <string name="status_bar_clock_date_style_uppercase">Uppercase</string>
     <string name="status_bar_clock_date_format_title">Date format</string>
+
+    <string name="screenshot_clipboard_only_title">Copy screenshots to clipboard</string>
+    <string name="screenshot_clipboard_only_summary">Skip automatic storage for regular screenshots. Tap Save on the preview to keep a copy.</string>
 </resources>
