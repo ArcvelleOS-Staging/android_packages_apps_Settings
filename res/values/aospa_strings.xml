@@ -520,4 +520,7 @@
 
     <string name="doze_double_tap_title">Double tap to check phone</string>
     <string name="doze_double_tap_summary">When double tap is set to wake, show the ambient display instead of the lock screen</string>
+
+    <string name="block_wallpaper_dimming_title">Ignore wallpaper dimming requests</string>
+    <string name="block_wallpaper_dimming_summary">Keep the wallpaper at its original brightness when apps request dimming.</string>
 </resources>
