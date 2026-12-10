@@ -456,4 +456,7 @@
     <string name="obscura_reboot_dialog_button_later">Restart Later</string>
     <string name="obscura_detach_playstore_title">Detach from Play Store</string>
     <string name="obscura_detach_playstore_summary">Hide app from Google Play Store to prevent automatic updates</string>
+    <!-- Clipboard overlay -->
+    <string name="show_clipboard_overlay_title">Show clipboard overlay</string>
+    <string name="show_clipboard_overlay_summary">Show a preview when you copy text or images</string>
 </resources>
