@@ -23,6 +23,8 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import com.android.settings.R
 import kotlinx.coroutines.CoroutineScope
@@ -73,9 +75,11 @@ class PrimarySubscriptionListChangedService : JobService() {
 
             val jobInfoBuilder =
                 JobInfo.Builder(R.integer.primary_subscription_list_changed, component)
-            intent.extras?.let {
-                jobInfoBuilder.setTransientExtras(it)
+            val extras = Bundle().apply {
+                intent.extras?.let { putAll(it) }
+                putLong(SimSelectNotification.EXTRA_ENQUEUED_AT, SystemClock.elapsedRealtime())
             }
+            jobInfoBuilder.setTransientExtras(extras)
             jobScheduler.schedule(jobInfoBuilder.build())
         }
     }

@@ -209,11 +209,43 @@ public class SimSelectNotification extends BroadcastReceiver {
         }
     }
 
+    static final String EXTRA_ENQUEUED_AT = "com.android.settings.sim.enqueued_at";
+    private static final long MAX_AUTO_DIALOG_DELAY_MS = 60_000L;
+
+    private static boolean canLaunchPreferredSimDialog(Context context, Intent intent) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        long age = now - intent.getLongExtra(EXTRA_ENQUEUED_AT, now);
+        if (age < 0 || age > MAX_AUTO_DIALOG_DELAY_MS) return false;
+
+        int requested = intent.getIntExtra(EXTRA_SUBSCRIPTION_ID,
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        SubscriptionManager subscriptions = context.getSystemService(SubscriptionManager.class);
+        if (subscriptions == null || !SubscriptionManager.isUsableSubscriptionId(requested)) {
+            return false;
+        }
+        // Ignore an old single-SIM event if another primary SIM has since appeared.
+        java.util.List<SubscriptionInfo> active = subscriptions.getActiveSubscriptionInfoList();
+        if (active == null) return false;
+        boolean present = false;
+        for (SubscriptionInfo info : active) {
+            if (info.isOpportunistic()) continue;
+            if (info.getSubscriptionId() != requested || info.getSimSlotIndex() < 0) return false;
+            present = true;
+        }
+        return present;
+    }
+
     private static void startSimSelectDialogIfNeeded(Context context, Intent intent) {
         int dialogType = intent.getIntExtra(EXTRA_DEFAULT_SUBSCRIPTION_SELECT_TYPE,
                 EXTRA_DEFAULT_SUBSCRIPTION_SELECT_TYPE_NONE);
 
         if (dialogType == EXTRA_DEFAULT_SUBSCRIPTION_SELECT_TYPE_NONE) {
+            return;
+        }
+
+        if (dialogType == EXTRA_DEFAULT_SUBSCRIPTION_SELECT_TYPE_ALL
+                && !canLaunchPreferredSimDialog(context, intent)) {
+            Log.i(TAG, "Ignoring outdated primary SIM prompt");
             return;
         }
 
@@ -235,6 +267,7 @@ public class SimSelectNotification extends BroadcastReceiver {
             int subId = intent.getIntExtra(EXTRA_SUBSCRIPTION_ID,
                     SubscriptionManager.DEFAULT_SUBSCRIPTION_ID);
             int slotIndex = SubscriptionManager.getSlotIndex(subId);
+            if (slotIndex < 0) return;
             // If there is only one subscription, ask if user wants to use if for everything
             Intent newIntent = new Intent(context, SimDialogActivity.class);
             newIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
