@@ -19,7 +19,7 @@ package com.android.settings.deviceinfo.firmwareversion;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
+import android.content.pm.PackageInfo;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.util.Log;
@@ -27,6 +27,7 @@ import android.util.Log;
 import androidx.annotation.VisibleForTesting;
 import androidx.preference.Preference;
 
+import com.android.settings.R;
 import com.android.settings.core.BasePreferenceController;
 
 import java.text.ParseException;
@@ -42,94 +43,102 @@ import java.util.TimeZone;
 public class MainlineModuleVersionPreferenceController extends BasePreferenceController {
 
     @VisibleForTesting
-    static final Intent MODULE_UPDATE_INTENT =
-            new Intent("android.settings.MODULE_UPDATE_SETTINGS");
+    static final String MODULE_UPDATE_ACTION = "android.settings.MODULE_UPDATE_SETTINGS";
     @VisibleForTesting
-    static final Intent MODULE_UPDATE_V2_INTENT =
-            new Intent("android.settings.MODULE_UPDATE_VERSIONS");
+    static final String MODULE_UPDATE_ACTION_V2 = "android.settings.MODULE_UPDATE_VERSIONS";
 
     private static final String TAG = "MainlineModuleControl";
     private static final List<String> VERSION_NAME_DATE_PATTERNS = Arrays.asList("yyyy-MM-dd",
             "yyyy-MM");
 
-    private final PackageManager mPackageManager;
-
-    private String mModuleVersion;
-
     public MainlineModuleVersionPreferenceController(Context context, String key) {
         super(context, key);
-        mPackageManager = mContext.getPackageManager();
-        String packageName = mContext
-                .getString(com.android.settings.R.string.config_mainline_module_update_package);
-        MODULE_UPDATE_INTENT.setPackage(packageName);
-        MODULE_UPDATE_V2_INTENT.setPackage(packageName);
-        initModules();
     }
 
     @Override
     public int getAvailabilityStatus() {
-        return !TextUtils.isEmpty(mModuleVersion) ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+        return getModuleVersion(mContext) != null || getUpdateIntent(mContext) != null
+                ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
-    private void initModules() {
-        final String moduleProvider = mContext.getString(
+    // Package replacement can temporarily remove the provider. Retry on the next bind.
+    static String getModuleVersion(Context context) {
+        final String provider = context.getString(
                 com.android.internal.R.string.config_defaultModuleMetadataProvider);
-        if (!TextUtils.isEmpty(moduleProvider)) {
-            try {
-                mModuleVersion =
-                        mPackageManager.getPackageInfo(moduleProvider, 0 /* flags */).versionName;
-            } catch (PackageManager.NameNotFoundException e) {
-                Log.e(TAG, "Failed to get mainline version.", e);
-                mModuleVersion = null;
+        if (TextUtils.isEmpty(provider)) {
+            return null;
+        }
+        try {
+            final PackageInfo info = context.getPackageManager().getPackageInfo(provider, 0);
+            final String version = info == null ? null : info.versionName;
+            if (TextUtils.isEmpty(version) || "unknown".equalsIgnoreCase(version)
+                    || version.matches("[0-9]+")) {
+                return null;
+            }
+            return version;
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
+        }
+    }
+
+    static boolean hasGoogleMetadata(Context context) {
+        return "com.google.android.modulemetadata".equals(context.getString(
+                com.android.internal.R.string.config_defaultModuleMetadataProvider))
+                && getModuleVersion(context) != null;
+    }
+
+    static Intent getUpdateIntent(Context context) {
+        final String target = context.getString(R.string.config_mainline_module_update_package);
+        if (TextUtils.isEmpty(target)) {
+            return null;
+        }
+        final PackageManager pm = context.getPackageManager();
+        for (String action : Arrays.asList(MODULE_UPDATE_ACTION_V2, MODULE_UPDATE_ACTION)) {
+            final Intent intent = new Intent(action).setPackage(target);
+            if (pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
+                return intent;
             }
         }
+        return null;
     }
 
     @Override
     public void updateState(Preference preference) {
         super.updateState(preference);
-
-        final ResolveInfo resolvedV2 =
-                mPackageManager.resolveActivity(MODULE_UPDATE_V2_INTENT, 0 /* flags */);
-        if (resolvedV2 != null) {
-            preference.setIntent(MODULE_UPDATE_V2_INTENT);
-            preference.setSelectable(true);
-            return;
-        }
-
-        final ResolveInfo resolved =
-                mPackageManager.resolveActivity(MODULE_UPDATE_INTENT, 0 /* flags */);
-        if (resolved != null) {
-            preference.setIntent(MODULE_UPDATE_INTENT);
-            preference.setSelectable(true);
-        } else {
-            Log.d(TAG, "The ResolveInfo of the update intent is null.");
-            preference.setIntent(null);
-            preference.setSelectable(false);
-        }
+        final Intent intent = getUpdateIntent(mContext);
+        preference.setIntent(intent);
+        preference.setSelectable(intent != null);
+        preference.setVisible(intent != null || hasGoogleMetadata(mContext));
+        preference.setTitle(intent != null ? R.string.module_version
+                : R.string.play_module_metadata_title);
     }
 
     @Override
     public CharSequence getSummary() {
-        if (TextUtils.isEmpty(mModuleVersion)) {
-            return mModuleVersion;
+        return getModuleSummary(mContext, Locale.getDefault());
+    }
+
+    static CharSequence getModuleSummary(Context context, Locale locale) {
+        final String version = getModuleVersion(context);
+        if (version == null) {
+            return null;
         }
 
-        final Optional<Date> parsedDate = parseDateFromVersionName(mModuleVersion);
+        final Optional<Date> parsedDate = parseDateFromVersionName(version);
         if (!parsedDate.isPresent()) {
-            Log.w("Could not parse mainline versionName (%s) as date.", mModuleVersion);
-            return mModuleVersion;
+            Log.w(TAG, "Cannot parse the Mainline module version as a date.");
+            return version;
         }
 
-        String format = DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMMyyyy");
+        String format = DateFormat.getBestDateTimePattern(locale, "dMMMMyyyy");
         return DateFormat.format(format, parsedDate.get());
     }
 
-    private Optional<Date> parseDateFromVersionName(String text) {
+    private static Optional<Date> parseDateFromVersionName(String text) {
         for (String pattern : VERSION_NAME_DATE_PATTERNS) {
             try {
-                final SimpleDateFormat simpleDateFormat = new SimpleDateFormat(pattern,
-                        Locale.getDefault());
+                final SimpleDateFormat simpleDateFormat =
+                        new SimpleDateFormat(pattern, Locale.ROOT);
                 simpleDateFormat.setTimeZone(TimeZone.getDefault());
                 return Optional.of(simpleDateFormat.parse(text));
             } catch (ParseException e) {

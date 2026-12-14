@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Read-only entry when the Play Store does not expose a system update activity. -->
+    <string name="play_module_metadata_title">Google Play module metadata</string>
+</resources>

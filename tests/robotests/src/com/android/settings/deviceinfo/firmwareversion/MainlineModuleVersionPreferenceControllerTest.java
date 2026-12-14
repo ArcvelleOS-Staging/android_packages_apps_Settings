@@ -18,17 +18,19 @@ package com.android.settings.deviceinfo.firmwareversion;
 
 import static com.android.settings.core.BasePreferenceController.AVAILABLE;
 import static com.android.settings.core.BasePreferenceController.UNSUPPORTED_ON_DEVICE;
-import static com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_INTENT;
-import static com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_V2_INTENT;
+import static com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_ACTION;
+import static com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_ACTION_V2;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -107,21 +109,19 @@ public class MainlineModuleVersionPreferenceControllerTest {
     @Test
     public void updateState_canHandleV2Intent_setIntentToPreference() throws Exception {
         setupModulePackage("test version 123");
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_V2_INTENT, 0))
-                .thenReturn(new ResolveInfo());
+        allowUpdateAction(MODULE_UPDATE_ACTION_V2);
         final MainlineModuleVersionPreferenceController controller =
                 new MainlineModuleVersionPreferenceController(mContext, "key");
 
         controller.updateState(mPreference);
 
-        assertThat(mPreference.getIntent()).isEqualTo(MODULE_UPDATE_V2_INTENT);
+        assertThat(mPreference.getIntent().getAction()).isEqualTo(MODULE_UPDATE_ACTION_V2);
     }
 
     @Test
     public void updateState_canHandleV2Intent_preferenceShouldBeSelectable() throws Exception {
         setupModulePackage("test version 123");
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_V2_INTENT, 0))
-                .thenReturn(new ResolveInfo());
+        allowUpdateAction(MODULE_UPDATE_ACTION_V2);
         final MainlineModuleVersionPreferenceController controller =
                 new MainlineModuleVersionPreferenceController(mContext, "key");
 
@@ -133,22 +133,20 @@ public class MainlineModuleVersionPreferenceControllerTest {
     @Test
     public void updateState_canHandleIntent_setIntentToPreference() throws Exception {
         setupModulePackage("test version 123");
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_INTENT, 0))
-                .thenReturn(new ResolveInfo());
+        allowUpdateAction(MODULE_UPDATE_ACTION);
 
         final MainlineModuleVersionPreferenceController controller =
                 new MainlineModuleVersionPreferenceController(mContext, "key");
 
         controller.updateState(mPreference);
 
-        assertThat(mPreference.getIntent()).isEqualTo(MODULE_UPDATE_INTENT);
+        assertThat(mPreference.getIntent().getAction()).isEqualTo(MODULE_UPDATE_ACTION);
     }
 
     @Test
     public void updateState_canHandleIntent_preferenceShouldBeSelectable() throws Exception {
         setupModulePackage("test version 123");
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_INTENT, 0))
-                .thenReturn(new ResolveInfo());
+        allowUpdateAction(MODULE_UPDATE_ACTION);
 
         final MainlineModuleVersionPreferenceController controller =
                 new MainlineModuleVersionPreferenceController(mContext, "key");
@@ -161,10 +159,6 @@ public class MainlineModuleVersionPreferenceControllerTest {
     @Test
     public void updateState_cannotHandleIntent_setNullToPreference() throws Exception {
         setupModulePackage("test version 123");
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_INTENT, 0))
-                .thenReturn(null);
-        when(mPackageManager.resolveActivity(MODULE_UPDATE_V2_INTENT, 0))
-                .thenReturn(null);
 
         final MainlineModuleVersionPreferenceController controller =
                 new MainlineModuleVersionPreferenceController(mContext, "key");
@@ -202,6 +196,45 @@ public class MainlineModuleVersionPreferenceControllerTest {
                 new MainlineModuleVersionPreferenceController(mContext, "key");
 
         assertThat(controller.getSummary()).isEqualTo("May 13, 2019");
+    }
+
+    @Test
+    public void updateState_missingMetadata_keepsPlayUpdateAvailable() throws Exception {
+        setupModulePackage("Unknown");
+        allowUpdateAction(MODULE_UPDATE_ACTION);
+        MainlineModuleVersionPreferenceController controller =
+                new MainlineModuleVersionPreferenceController(mContext, "key");
+
+        controller.updateState(mPreference);
+        assertThat(controller.getAvailabilityStatus()).isEqualTo(AVAILABLE);
+        assertThat(mPreference.getIntent().getAction()).isEqualTo(MODULE_UPDATE_ACTION);
+        assertThat(controller.getSummary()).isNull();
+        setupModulePackage("2026-10-01S+");
+        assertThat(controller.getSummary()).isEqualTo("October 1, 2026");
+    }
+
+    @Test
+    public void updateState_noHandler_googleMetadataIsReadOnly() throws Exception {
+        final String provider = "com.google.android.modulemetadata";
+        PackageInfo info = new PackageInfo();
+        info.versionName = "2026-10-01S+";
+        when(mContext.getString(com.android.internal.R.string.config_defaultModuleMetadataProvider))
+                .thenReturn(provider);
+        when(mPackageManager.getPackageInfo(eq(provider), anyInt())).thenReturn(info);
+
+        MainlineModuleVersionPreferenceController controller =
+                new MainlineModuleVersionPreferenceController(mContext, "key");
+        controller.updateState(mPreference);
+        assertThat(mPreference.isVisible()).isTrue();
+        assertThat(mPreference.isSelectable()).isFalse();
+        assertThat(mPreference.getIntent()).isNull();
+    }
+
+    private void allowUpdateAction(String action) {
+        when(mPackageManager.resolveActivity(
+                argThat((Intent intent) -> intent != null && action.equals(intent.getAction())
+                        && MODULE_PACKAGE.equals(intent.getPackage())),
+                eq(PackageManager.MATCH_DEFAULT_ONLY))).thenReturn(new ResolveInfo());
     }
 
     private void setupModulePackage(String version) throws Exception {

@@ -25,8 +25,8 @@ import android.content.res.Resources
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
 import com.android.settings.R
-import com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreference.Companion.MODULE_UPDATE_ACTION
-import com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreference.Companion.MODULE_UPDATE_ACTION_V2
+import com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_ACTION
+import com.android.settings.deviceinfo.firmwareversion.MainlineModuleVersionPreferenceController.MODULE_UPDATE_ACTION_V2
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -136,7 +136,32 @@ class MainlineModuleVersionPreferenceTest {
         mainlineModuleVersionPreference.bind(preference, mainlineModuleVersionPreference)
 
         assertThat(preference.intent).isNull()
-        assertThat(preference.isSelectable).isTrue()
+        assertThat(preference.isVisible).isFalse()
+        assertThat(preference.isSelectable).isFalse()
+    }
+
+    @Test
+    fun metadataReplaced_refreshesSummaryAndKeepsUpdateAccessible() {
+        val info = PackageInfo().apply { versionName = "Unknown" }
+        createMocks("com.google.android.modulemetadata", info) {
+            on { resolveActivity(any(), anyInt()) } doReturn ResolveInfo()
+        }
+
+        assertThat(mainlineModuleVersionPreference.isAvailable(context)).isTrue()
+        assertThat(mainlineModuleVersionPreference.getSummary(context)).isNull()
+        info.versionName = "2026-10-01S+"
+        assertThat(mainlineModuleVersionPreference.getSummary(context)).isEqualTo("October 1, 2026")
+    }
+
+    @Test
+    fun noHandler_googleMetadataIsReadOnly() {
+        createMocks("com.google.android.modulemetadata", "2026-10-01S+")
+        val preference = Preference(context)
+        mainlineModuleVersionPreference.bind(preference, mainlineModuleVersionPreference)
+
+        assertThat(preference.intent).isNull()
+        assertThat(preference.isVisible).isTrue()
+        assertThat(preference.isSelectable).isFalse()
     }
 
     private fun createMocks(
