@@ -29,4 +29,10 @@
         settings:textStart="@string/qs_tiles_circular_size_standard"
         settings:textEnd="@string/qs_tiles_circular_size_large" />
 
+    <co.aospa.framework.preference.SystemSettingSwitchPreference
+        android:key="qs_use_system_icon_shape"
+        android:title="@string/qs_use_system_icon_shape_title"
+        android:summary="@string/qs_use_system_icon_shape_summary"
+        android:defaultValue="false" />
+
 </PreferenceScreen>

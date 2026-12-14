@@ -20,6 +20,7 @@ import android.content.Context
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.android.settings.R
 import com.android.settings.core.BasePreferenceController.AVAILABLE
@@ -110,6 +111,17 @@ class ShadePanelsPreferenceControllerTest {
         context.contentResolver.setDualShadeEnabled(enable = true)
 
         assertThat(controller.summary).isNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @Config(qualifiers = "w360dp-h640dp")
+    fun getSummary_noSavedChoice_keepsCombinedWithoutWritingSetting() {
+        val resolver = context.contentResolver
+        Settings.Secure.putString(resolver, Settings.Secure.DUAL_SHADE, null)
+
+        assertThat(controller.summary).isEqualTo(singleShadePreferenceTitle)
+        assertThat(Settings.Secure.getString(resolver, Settings.Secure.DUAL_SHADE)).isNull()
     }
 
     @Test
