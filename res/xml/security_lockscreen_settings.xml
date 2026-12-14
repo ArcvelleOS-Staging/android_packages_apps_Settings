@@ -68,6 +68,30 @@
             android:summary="@string/lockscreen_media_art_summary"
             android:defaultValue="false" />
 
+        <co.aospa.framework.preference.SecureSettingListPreference
+            android:key="lockscreen_media_art_filter"
+            android:dependency="lockscreen_media_art"
+            android:title="@string/lockscreen_media_art_filter_title"
+            android:entries="@array/lockscreen_media_art_filter_labels"
+            android:entryValues="@array/lockscreen_media_art_filter_values"
+            android:defaultValue="0" />
+
+        <co.aospa.framework.preference.SecureSettingSeekBarPreference
+            android:key="lockscreen_media_art_blur"
+            android:dependency="lockscreen_media_art"
+            android:title="@string/lockscreen_media_art_blur_title"
+            android:max="40"
+            android:defaultValue="0"
+            settings:units="dp" />
+
+        <co.aospa.framework.preference.SecureSettingSeekBarPreference
+            android:key="lockscreen_media_art_dim"
+            android:dependency="lockscreen_media_art"
+            android:title="@string/lockscreen_media_art_dim_title"
+            android:max="100"
+            android:defaultValue="60"
+            settings:units="%" />
+
         <co.aospa.framework.preference.SystemSettingSwitchPreference
             android:key="lockscreen_battery_info"
             android:title="@string/lockscreen_battery_info_title"

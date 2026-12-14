@@ -555,4 +555,19 @@
     <string name="hybrid_rendering_save_failed">Could not save app selection</string>
     <string name="lockscreen_media_art_title">Media artwork</string>
     <string name="lockscreen_media_art_summary">Show album art on the lock screen while playing media on this device. Requires lock screen media controls.</string>
+    <string name="lockscreen_media_art_filter_title">Artwork filter</string>
+    <string name="lockscreen_media_art_blur_title">Artwork blur</string>
+    <string name="lockscreen_media_art_dim_title">Artwork dimming</string>
+    <string-array name="lockscreen_media_art_filter_labels">
+        <item>Original</item>
+        <item>Grayscale</item>
+        <item>Sepia</item>
+        <item>Inverted</item>
+    </string-array>
+    <string-array name="lockscreen_media_art_filter_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
 </resources>
