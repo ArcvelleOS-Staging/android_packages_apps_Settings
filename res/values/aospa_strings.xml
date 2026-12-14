@@ -553,4 +553,6 @@
     <string name="hybrid_rendering_show_system">Show system apps</string>
     <string name="hybrid_rendering_footer">Changing a selection closes the affected running app. SystemUI restarts automatically. Other apps use the new setting the next time they open. Apps use OpenGL if Vulkan is unavailable. To retry Vulkan after a startup crash, turn Hybrid Rendering off and back on.</string>
     <string name="hybrid_rendering_save_failed">Could not save app selection</string>
+    <string name="lockscreen_media_art_title">Media artwork</string>
+    <string name="lockscreen_media_art_summary">Show album art on the lock screen while playing media on this device. Requires lock screen media controls.</string>
 </resources>

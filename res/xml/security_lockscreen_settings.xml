@@ -62,6 +62,12 @@
             android:summary="@string/ambient_show_settings_icons_summary"
             android:defaultValue="false" />
 
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="lockscreen_media_art"
+            android:title="@string/lockscreen_media_art_title"
+            android:summary="@string/lockscreen_media_art_summary"
+            android:defaultValue="false" />
+
         <co.aospa.framework.preference.SystemSettingSwitchPreference
             android:key="lockscreen_battery_info"
             android:title="@string/lockscreen_battery_info_title"
