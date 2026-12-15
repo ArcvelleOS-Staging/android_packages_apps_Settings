@@ -69,4 +69,8 @@
     <string name="ts_rkp_revocation_stale">The cached status list is stale. Current revocation status is unknown.</string>
     <string name="ts_rkp_revocation_checked">Status list fetched: %1$s</string>
     <string name="ts_rkp_revocation_old">Old cached status list fetched: %1$s. Refresh is needed.</string>
+    <string name="ts_rkp_source_unknown">Keybox source unknown</string>
+    <string name="ts_rkp_chain_unknown">Certificate health unavailable</string>
+    <string name="ts_rkp_blocked">Provisioning requests are blocked</string>
+    <string name="ts_rkp_retry_delay">Retry delay remaining: %1$d s</string>
 </resources>
