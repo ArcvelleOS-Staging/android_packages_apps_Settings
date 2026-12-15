@@ -18,43 +18,21 @@ package com.android.settings.display;
 
 import android.content.Context;
 import android.util.AttributeSet;
-import android.view.CrossWindowBlurListeners;
-
-import com.android.settings.R;
-
-import java.util.function.Consumer;
 
 import co.aospa.framework.preference.CustomGlobalSeekBarPreference;
 
-/** Keeps the chosen intensity when window blur is temporarily unavailable. */
 public class WindowBlurIntensityPreference extends CustomGlobalSeekBarPreference {
-    private final Consumer<Boolean> mBlurListener = this::updateAvailability;
 
     public WindowBlurIntensityPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
-        updateAvailability(false);
     }
 
-    @Override
-    public void onAttached() {
-        super.onAttached();
-        if (CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED) {
-            CrossWindowBlurListeners.getInstance().addListener(
-                    getContext().getMainExecutor(), mBlurListener);
+    /** Refresh the thumb and label without writing the value back to Settings. */
+    void reload() {
+        int value = getLimitedValue(getPersistedInt(mDefaultValue));
+        if (mValue != value) {
+            mValue = value;
+            notifyChanged();
         }
-    }
-
-    @Override
-    public void onDetached() {
-        if (CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED) {
-            CrossWindowBlurListeners.getInstance().removeListener(mBlurListener);
-        }
-        super.onDetached();
-    }
-
-    private void updateAvailability(boolean enabled) {
-        setEnabled(enabled);
-        setSummary(enabled ? R.string.window_blur_intensity_summary
-                : R.string.window_blur_intensity_unavailable);
     }
 }

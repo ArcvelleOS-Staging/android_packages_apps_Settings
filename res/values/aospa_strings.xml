@@ -398,11 +398,12 @@
     <string name="gs_failed">Failed: %s</string>
     <string name="spoofing_category_summary">Play Integrity, TrickyStore and game spoofing</string>
 
-    <!-- Wallpaper zoom -->
+    <!-- Blur effects -->
+    <string name="blur_settings_title">Blur effects</string>
     <string name="window_blur_intensity_title">System blur intensity</string>
-    <string name="window_blur_intensity_summary">Adjust blur behind panels, notifications and windows</string>
     <string name="window_blur_intensity_unavailable">Unavailable while system blur is off</string>
 
+    <!-- Wallpaper zoom -->
     <string name="wallpaper_zoom_title">Wallpaper zoom</string>
     <string name="wallpaper_zoom_summary">Turn off to show the wallpaper without extra zoom</string>
 
