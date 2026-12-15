@@ -156,6 +156,18 @@
             android:title="@string/accessibility_text_reading_options_title"
             settings:controller="com.android.settings.accessibility.TextReadingFragmentForDisplaySettingsController"/>
 
+        <com.android.settings.display.WindowBlurIntensityPreference
+            android:key="window_blur_intensity"
+            android:title="@string/window_blur_intensity_title"
+            android:summary="@string/window_blur_intensity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            settings:min="0"
+            settings:interval="5"
+            settings:units="%"
+            settings:showButtons="false"
+            settings:continuousUpdates="false" />
+
         <com.android.settings.custom.font.CustomFontPreference
             android:key="custom_font"
             android:title="@string/custom_font_title"
