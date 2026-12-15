@@ -43,10 +43,13 @@ internal class DuckRkpPreferenceController(
         get() = hasKeybox && state?.getBoolean("imported") == false
 
     fun start() {
+        diagnostics?.isVisible = false
+        conflicts?.isVisible = false
         toggle?.isEnabled = false
         provision?.isEnabled = false
         diagnostics?.setOnPreferenceClickListener {
-            state?.getString("diagnostics")?.let { report ->
+            if (!owner) return@setOnPreferenceClickListener true
+            state?.getString("diagnostics")?.takeIf { it.isNotBlank() }?.let { report ->
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/json"
                     putExtra(Intent.EXTRA_TEXT, report)
@@ -145,7 +148,17 @@ internal class DuckRkpPreferenceController(
         provision?.isEnabled = owner && available && enabled && !imported && !busy && !changing
                 && current?.getBoolean("provisioning_blocked") != true
                 && (current?.getLong("retry_after_ms") ?: 0L) == 0L
-        diagnostics?.isEnabled = owner && current?.getString("diagnostics") != null
+        val retryMs = current?.getLong("retry_after_ms") ?: 0L
+        provision?.summary = when {
+            !owner -> fragment.getString(R.string.ts_rkp_owner_only)
+            current?.getBoolean("provisioning_blocked") == true ->
+                fragment.getString(R.string.ts_rkp_blocked)
+            enabled && !imported && retryMs > 0L -> fragment.getString(
+                R.string.ts_rkp_retry_delay, 1L + (retryMs - 1L) / 1000L)
+            else -> fragment.getString(R.string.ts_rkp_provision_summary)
+        }
+        diagnostics?.isVisible = owner && !current?.getString("diagnostics").isNullOrBlank()
+        conflicts?.isVisible = owner && current?.getString("conflict_scan") != null
         certificates?.summary = certificateSummary(current)
         conflicts?.summary = when {
             !owner -> fragment.getString(R.string.ts_rkp_owner_only)
@@ -167,6 +180,8 @@ internal class DuckRkpPreferenceController(
                 fragment.getString(R.string.ts_rkp_worker_timed_out)
             current.getString("request_state") == "canceling_worker_running" ->
                 fragment.getString(R.string.ts_rkp_worker_canceling)
+            current.getBoolean("provisioning_blocked") && current.getInt("rejection_status") <= 0 ->
+                fragment.getString(R.string.ts_rkp_blocked)
             current.getBoolean("provisioning_blocked") -> fragment.getString(
                 if (current.getInt("rejection_status") == 444) R.string.ts_rkp_not_registered
                 else R.string.ts_rkp_request_refused, current.getInt("rejection_status"))
@@ -187,6 +202,11 @@ internal class DuckRkpPreferenceController(
             })
             current.getString("request_state") == "complete" ->
                 fragment.getString(R.string.ts_rkp_provision_complete)
+            current.getBoolean("active") && current.getLong("expires_at") > 0L &&
+                    current.getLong("renew_at") > 0L && !current.getBoolean("automatic_paused") ->
+                fragment.getString(R.string.ts_rkp_ready,
+                    DateFormat.getDateTimeInstance().format(Date(current.getLong("expires_at"))),
+                    DateFormat.getDateTimeInstance().format(Date(current.getLong("renew_at"))))
             current.getBoolean("active") -> fragment.getString(R.string.ts_rkp_stored)
             current.getBoolean("waiting_for_network") ->
                 fragment.getString(R.string.ts_rkp_waiting_network)
@@ -199,10 +219,17 @@ internal class DuckRkpPreferenceController(
     private fun certificateSummary(current: Bundle?): String {
         if (!owner) return fragment.getString(R.string.ts_rkp_owner_only)
         if (current == null) return fragment.getString(R.string.ts_rkp_unavailable)
-        val source = fragment.getString(when (current.getString("key_source")) {
+        if (!current.getBoolean("has_keybox")) return fragment.getString(R.string.ts_rkp_source_none)
+        // Older services only report presence and whether the selected keybox was imported.
+        val keySource = current.getString("key_source") ?: when {
+            current.getBoolean("imported") -> "imported"
+            current.containsKey("imported") -> "generated"
+            else -> null
+        }
+        val source = fragment.getString(when (keySource) {
             "generated" -> R.string.ts_rkp_source_generated
             "imported" -> R.string.ts_rkp_source_imported
-            else -> R.string.ts_rkp_source_none
+            else -> R.string.ts_rkp_source_unknown
         })
         val validation = fragment.getString(when (current.getString("certificate_state")) {
             "valid" -> R.string.ts_rkp_chain_valid
@@ -211,7 +238,7 @@ internal class DuckRkpPreferenceController(
             "invalid" -> R.string.ts_rkp_chain_invalid
             "checking" -> R.string.ts_rkp_chain_checking
             "imported_unverified" -> R.string.ts_rkp_chain_imported
-            else -> R.string.ts_rkp_source_none
+            else -> R.string.ts_rkp_chain_unknown
         })
         val revocation = fragment.getString(when (current.getString("revocation_status")) {
             "good" -> R.string.ts_rkp_revocation_good
@@ -222,19 +249,17 @@ internal class DuckRkpPreferenceController(
         })
         return buildList {
             add(source)
-            if (current.getBoolean("has_keybox")) {
-                add(validation)
-                add(revocation)
-                val checkedAt = current.getLong("revocation_checked_at")
-                if (checkedAt > 0) add(fragment.getString(
-                    if (current.getBoolean("revocation_stale")) R.string.ts_rkp_revocation_old
-                    else R.string.ts_rkp_revocation_checked,
-                    DateFormat.getDateTimeInstance().format(Date(checkedAt))))
-                val expiresAt = current.getLong("expires_at")
-                if (current.getString("key_source") == "generated" && expiresAt > 0) {
-                    add(fragment.getString(R.string.ts_rkp_chain_expiry,
-                        DateFormat.getDateTimeInstance().format(Date(expiresAt))))
-                }
+            add(validation)
+            add(revocation)
+            val checkedAt = current.getLong("revocation_checked_at")
+            if (checkedAt > 0) add(fragment.getString(
+                if (current.getBoolean("revocation_stale")) R.string.ts_rkp_revocation_old
+                else R.string.ts_rkp_revocation_checked,
+                DateFormat.getDateTimeInstance().format(Date(checkedAt))))
+            val expiresAt = current.getLong("expires_at")
+            if (keySource == "generated" && expiresAt > 0) {
+                add(fragment.getString(R.string.ts_rkp_chain_expiry,
+                    DateFormat.getDateTimeInstance().format(Date(expiresAt))))
             }
         }.joinToString("\n")
     }
@@ -252,7 +277,11 @@ internal class DuckRkpPreferenceController(
         "certificate_invalid", "stored_key_invalid" -> fragment.getString(R.string.ts_rkp_invalid_chain)
         "certificate_expired" -> fragment.getString(R.string.ts_rkp_certificate_expired)
         "certificate_not_yet_valid" -> fragment.getString(R.string.ts_rkp_certificate_not_yet_valid)
-        "timeout", "native_timeout" -> fragment.getString(R.string.ts_rkp_timeout_finished)
+        "timeout", "native_timeout" -> fragment.getString(when {
+            current.getBoolean("busy") -> R.string.ts_rkp_worker_timed_out
+            current.getString("request_state") == null -> R.string.ts_rkp_timeout
+            else -> R.string.ts_rkp_timeout_finished
+        })
         "canceled" -> fragment.getString(R.string.ts_rkp_canceled)
         "save_failed" -> fragment.getString(R.string.ts_rkp_save_failed)
         else -> fragment.getString(R.string.ts_rkp_action_failed)
