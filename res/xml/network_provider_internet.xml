@@ -133,6 +133,7 @@
 
     <Preference
         android:key="cellular_security_network_internet"
+        android:icon="@drawable/ic_security_lock_24dp"
         android:title="@string/cellular_security_title"
         android:summary="@string/cellular_security_summary"
         android:order="30"
