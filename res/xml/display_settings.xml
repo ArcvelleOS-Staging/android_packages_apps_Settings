@@ -87,6 +87,12 @@
             android:summary="@string/qs_show_auto_brightness_summary"
             android:defaultValue="true" />
 
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="qs_bounce_effect"
+            android:title="@string/qs_bounce_effect_title"
+            android:summary="@string/qs_bounce_effect_summary"
+            android:defaultValue="false" />
+
         <Preference
             android:key="circular_qs_settings"
             android:title="@string/qs_tiles_circular_title"
