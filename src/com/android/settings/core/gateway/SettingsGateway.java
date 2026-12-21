@@ -111,6 +111,7 @@ import com.android.settings.display.AutoBrightnessSettings;
 import com.android.settings.display.BlurSettings;
 import com.android.settings.display.CircularQsSettings;
 import com.android.settings.display.ColorContrastFragment;
+import com.android.settings.display.LockscreenMediaArtSettings;
 import com.android.settings.display.NightDisplaySettings;
 import com.android.settings.display.QuickSettingsDashboard;
 import com.android.settings.display.ScreenTimeoutSettings;
@@ -281,6 +282,7 @@ public class SettingsGateway {
             DisplaySettings.class.getName(),
             BlurSettings.class.getName(),
             CircularQsSettings.class.getName(),
+            LockscreenMediaArtSettings.class.getName(),
             QuickSettingsDashboard.class.getName(),
             StatusBarSettings.class.getName(),
             MyDeviceInfoFragment.class.getName(),

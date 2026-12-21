@@ -589,4 +589,7 @@
 
     <string name="status_bar_dashboard_title">Status bar</string>
     <string name="status_bar_dashboard_summary">Clock, icons and network traffic</string>
+
+    <string name="lockscreen_media_art_settings_summary">Album art, filter, blur and dimming</string>
+    <string name="lockscreen_battery_category">Battery and charging</string>
 </resources>
