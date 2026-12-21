@@ -8,77 +8,79 @@
     xmlns:settings="http://schemas.android.com/apk/res-auto"
     android:title="@string/miscellaneous_settings_title">
 
-    <co.aospa.framework.preference.SystemSettingSwitchPreference
-        android:key="allow_app_downgrade"
-        android:title="@string/allow_app_downgrade_title"
-        android:summary="@string/allow_app_downgrade_summary"
-        android:defaultValue="false" />
+    <PreferenceCategory
+        android:key="misc_capture"
+        android:title="@string/misc_capture_category">
 
-    <co.aospa.framework.preference.SystemSettingSwitchPreference
-        android:key="no_storage_restriction"
-        android:title="@string/no_storage_restriction_title"
-        android:summary="@string/no_storage_restriction_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="screenshot_clipboard_only"
+            android:title="@string/screenshot_clipboard_only_title"
+            android:summary="@string/screenshot_clipboard_only_summary"
+            android:defaultValue="false" />
 
-    <co.aospa.framework.preference.SecureSettingSwitchPreference
-        android:key="window_ignore_secure"
-        android:title="@string/ignore_window_secure_title"
-        android:summary="@string/ignore_window_secure_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="show_clipboard_overlay"
+            android:title="@string/show_clipboard_overlay_title"
+            android:summary="@string/show_clipboard_overlay_summary"
+            android:defaultValue="true" />
 
-    <co.aospa.framework.preference.GlobalSettingSwitchPreference
-        android:key="hide_screen_capture_status"
-        android:title="@string/hide_screen_capture_status_title"
-        android:summary="@string/hide_screen_capture_status_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="window_ignore_secure"
+            android:title="@string/ignore_window_secure_title"
+            android:summary="@string/ignore_window_secure_summary"
+            android:defaultValue="false" />
 
-    <co.aospa.framework.preference.SystemPropertySwitchPreference
-        android:key="persist.sys.pairip.activity.block"
-        android:title="@string/miscellaneous_pairip_activity_block_title"
-        android:summary="@string/miscellaneous_pairip_activity_block_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.GlobalSettingSwitchPreference
+            android:key="hide_screen_capture_status"
+            android:title="@string/hide_screen_capture_status_title"
+            android:summary="@string/hide_screen_capture_status_summary"
+            android:defaultValue="false" />
+    </PreferenceCategory>
 
-    <co.aospa.framework.preference.SecureSettingSwitchPreference
-        android:key="show_clipboard_overlay"
-        android:title="@string/show_clipboard_overlay_title"
-        android:summary="@string/show_clipboard_overlay_summary"
-        android:defaultValue="true" />
+    <PreferenceCategory
+        android:key="misc_display"
+        android:title="@string/misc_display_category">
 
-    <co.aospa.framework.preference.SystemSettingSwitchPreference
-        android:key="enable_rotation_button"
-        android:title="@string/floating_rotation_button_title"
-        android:summary="@string/floating_rotation_button_summary"
-        android:defaultValue="true" />
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="enable_rotation_button"
+            android:title="@string/floating_rotation_button_title"
+            android:summary="@string/floating_rotation_button_summary"
+            android:defaultValue="true" />
 
+        <Preference
+            android:key="hybrid_rendering_settings"
+            android:title="@string/hybrid_rendering_title"
+            android:summary="@string/hybrid_rendering_summary"
+            android:fragment="com.android.settings.system.HybridRenderingSettings" />
+    </PreferenceCategory>
 
-    <co.aospa.framework.preference.SystemSettingSwitchPreference
-        android:key="screenshot_clipboard_only"
-        android:title="@string/screenshot_clipboard_only_title"
-        android:summary="@string/screenshot_clipboard_only_summary"
-        android:defaultValue="false" />
+    <PreferenceCategory
+        android:key="misc_apps"
+        android:title="@string/misc_apps_category">
 
-    <co.aospa.framework.preference.SystemSettingSwitchPreference
-        android:key="block_wallpaper_dimming"
-        android:title="@string/block_wallpaper_dimming_title"
-        android:summary="@string/block_wallpaper_dimming_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="allow_app_downgrade"
+            android:title="@string/allow_app_downgrade_title"
+            android:summary="@string/allow_app_downgrade_summary"
+            android:defaultValue="false" />
 
-    <co.aospa.framework.preference.SecureSettingSwitchPreference
-        android:key="disable_flash_sms"
-        android:title="@string/disable_flash_sms_title"
-        android:summary="@string/disable_flash_sms_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SystemSettingSwitchPreference
+            android:key="no_storage_restriction"
+            android:title="@string/no_storage_restriction_title"
+            android:summary="@string/no_storage_restriction_summary"
+            android:defaultValue="false" />
 
-    <co.aospa.framework.preference.SecureSettingSwitchPreference
-        android:key="override_mock_location"
-        android:title="@string/override_mock_location_title"
-        android:summary="@string/override_mock_location_summary"
-        android:defaultValue="false" />
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="override_mock_location"
+            android:title="@string/override_mock_location_title"
+            android:summary="@string/override_mock_location_summary"
+            android:defaultValue="false" />
 
-    <Preference
-        android:key="hybrid_rendering_settings"
-        android:title="@string/hybrid_rendering_title"
-        android:summary="@string/hybrid_rendering_summary"
-        android:fragment="com.android.settings.system.HybridRenderingSettings" />
+        <co.aospa.framework.preference.SystemPropertySwitchPreference
+            android:key="persist.sys.pairip.activity.block"
+            android:title="@string/miscellaneous_pairip_activity_block_title"
+            android:summary="@string/miscellaneous_pairip_activity_block_summary"
+            android:defaultValue="false" />
+    </PreferenceCategory>
 
 </PreferenceScreen>
