@@ -193,6 +193,13 @@
                 android:targetClass="com.android.cellbroadcastreceiver.CellBroadcastSettings"/>
         </com.android.settingslib.RestrictedPreference>
 
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="disable_flash_sms"
+            android:order="24"
+            android:title="@string/disable_flash_sms_title"
+            android:summary="@string/disable_flash_sms_summary"
+            android:defaultValue="false" />
+
         <SwitchPreferenceCompat
              android:key="silent_icons"
              android:order="25"

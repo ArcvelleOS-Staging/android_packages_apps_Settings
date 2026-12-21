@@ -592,4 +592,8 @@
 
     <string name="lockscreen_media_art_settings_summary">Album art, filter, blur and dimming</string>
     <string name="lockscreen_battery_category">Battery and charging</string>
+
+    <string name="misc_capture_category">Screenshots and clipboard</string>
+    <string name="misc_apps_category">Apps and permissions</string>
+    <string name="misc_display_category">Display and graphics</string>
 </resources>
