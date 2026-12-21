@@ -53,54 +53,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:key="category_quick_settings"
-        android:title="@string/qs_settings_category_title"
-        android:order="-195">
-
-        <co.aospa.framework.preference.SystemSettingListPreference
-            android:key="qs_show_brightness"
-            android:title="@string/qs_show_brightness_title"
-            android:entries="@array/qs_show_brightness_entries"
-            android:entryValues="@array/qs_show_brightness_values"
-            android:defaultValue="1" />
-
-        <co.aospa.framework.preference.SystemSettingSwitchPreference
-            android:key="qs_brightness_position_bottom"
-            android:title="@string/qs_brightness_position_title"
-            android:summary="@string/qs_brightness_position_summary"
-            android:defaultValue="false" />
-
-        <co.aospa.framework.preference.SystemSettingSwitchPreference
-            android:key="qs_brightness_slider_round"
-            android:title="@string/qs_brightness_slider_round_title"
-            android:defaultValue="false" />
-
-        <co.aospa.framework.preference.SystemSettingSwitchPreference
-            android:key="single_qs_tone_enabled"
-            android:title="@string/qs_single_tone_title"
-            android:summary="@string/qs_single_tone_summary"
-            android:defaultValue="false" />
-
-        <co.aospa.framework.preference.SecureSettingSwitchPreference
-            android:key="qs_show_auto_brightness"
-            android:title="@string/qs_show_auto_brightness_title"
-            android:summary="@string/qs_show_auto_brightness_summary"
-            android:defaultValue="true" />
-
-        <co.aospa.framework.preference.SystemSettingSwitchPreference
-            android:key="qs_bounce_effect"
-            android:title="@string/qs_bounce_effect_title"
-            android:summary="@string/qs_bounce_effect_summary"
-            android:defaultValue="false" />
-
-        <Preference
-            android:key="circular_qs_settings"
-            android:title="@string/qs_tiles_circular_title"
-            android:summary="@string/qs_tiles_circular_settings_summary"
-            android:fragment="com.android.settings.display.CircularQsSettings" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
         android:key="category_lock_display"
         android:title="@string/category_name_lock_display"
         android:order="-190">
@@ -161,6 +113,12 @@
             android:persistent="false"
             android:title="@string/accessibility_text_reading_options_title"
             settings:controller="com.android.settings.accessibility.TextReadingFragmentForDisplaySettingsController"/>
+
+        <Preference
+            android:key="quick_settings_dashboard"
+            android:title="@string/qs_settings_category_title"
+            android:summary="@string/qs_dashboard_summary"
+            android:fragment="com.android.settings.display.QuickSettingsDashboard" />
 
         <Preference
             android:key="blur_settings"
@@ -317,26 +275,6 @@
             android:title="@string/clock_date_settings_title"
             android:summary="@string/clock_date_settings_summary"
             android:fragment="com.android.settings.display.ClockDateSettings" />
-
-        <com.android.settingslib.PrimarySwitchPreference
-            android:key="qs_show_data_usage"
-            android:title="@string/qs_data_usage_title"
-            android:summary="@string/qs_show_data_usage_summary"
-            android:defaultValue="false"
-            android:fragment="com.android.settings.display.QSDataUsageSettings"
-            settings:controller="com.android.settings.display.QSDataUsagePreferenceController" />
-
-        <SwitchPreferenceCompat
-            android:key="qs_tile_alternate_color"
-            android:title="@string/qs_tile_alternate_color_title"
-            android:summary="@string/qs_tile_alternate_color_summary"
-            settings:controller="com.android.settings.display.QsTileAlternateColorPreferenceController" />
-
-        <SwitchPreferenceCompat
-            android:key="notification_bg_alternate_color"
-            android:title="@string/notification_bg_alternate_color_title"
-            android:summary="@string/notification_bg_alternate_color_summary"
-            settings:controller="com.android.settings.display.NotificationBgAlternateColorPreferenceController" />
 
         <Preference
             android:key="vr_display_pref"

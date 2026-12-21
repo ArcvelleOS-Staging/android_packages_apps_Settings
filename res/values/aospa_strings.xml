@@ -581,4 +581,9 @@
         <item>2</item>
         <item>3</item>
     </string-array>
+
+    <string name="qs_dashboard_summary">Panel layout, tiles, brightness and data usage</string>
+    <string name="qs_panels_category">Panels</string>
+    <string name="qs_tiles_category">Tiles and colors</string>
+    <string name="qs_footer_category">Footer</string>
 </resources>

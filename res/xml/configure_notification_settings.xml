@@ -193,13 +193,6 @@
                 android:targetClass="com.android.cellbroadcastreceiver.CellBroadcastSettings"/>
         </com.android.settingslib.RestrictedPreference>
 
-        <Preference
-            android:key="shade_panels_settings"
-            android:title="@string/shade_panels_title"
-            android:order="24"
-            android:fragment="com.android.settings.system.ShadePanelsFragment"
-            settings:controller="com.android.settings.system.ShadePanelsPreferenceController"/>
-
         <SwitchPreferenceCompat
              android:key="silent_icons"
              android:order="25"
