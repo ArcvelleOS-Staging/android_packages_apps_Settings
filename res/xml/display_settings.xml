@@ -121,6 +121,12 @@
             android:fragment="com.android.settings.display.QuickSettingsDashboard" />
 
         <Preference
+            android:key="status_bar_settings"
+            android:title="@string/status_bar_dashboard_title"
+            android:summary="@string/status_bar_dashboard_summary"
+            android:fragment="com.android.settings.display.StatusBarSettings" />
+
+        <Preference
             android:key="blur_settings"
             android:title="@string/blur_settings_title"
             android:fragment="com.android.settings.display.BlurSettings" />
@@ -129,13 +135,6 @@
             android:key="custom_font"
             android:title="@string/custom_font_title"
             android:summary="@string/custom_font_summary" />
-
-        <Preference
-            android:key="icon_manager"
-            android:title="@string/icon_manager_title"
-            android:summary="@string/icon_manager_summary">
-            <intent android:action="com.android.settings.action.STATUS_BAR_TUNER" />
-        </Preference>
 
         <com.android.settings.display.DensityPreference
             android:key="density"
@@ -237,11 +236,6 @@
             android:summary="@string/touch_polling_summary"
             settings:controller="com.android.settings.display.TouchPollingPreferenceController" />
 
-        <SwitchPreferenceCompat
-            android:key="show_operator_name"
-            android:title="@string/show_operator_name_title"
-            android:summary="@string/show_operator_name_summary"/>
-
         <Preference
             android:key="screensaver"
             android:title="@string/screensaver_settings_title"
@@ -269,12 +263,6 @@
             android:key="theme"
             android:title="@string/device_theme"
             android:summary="@string/summary_placeholder"/>
-
-        <Preference
-            android:key="clock_date_settings"
-            android:title="@string/clock_date_settings_title"
-            android:summary="@string/clock_date_settings_summary"
-            android:fragment="com.android.settings.display.ClockDateSettings" />
 
         <Preference
             android:key="vr_display_pref"

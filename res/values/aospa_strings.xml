@@ -586,4 +586,7 @@
     <string name="qs_panels_category">Panels</string>
     <string name="qs_tiles_category">Tiles and colors</string>
     <string name="qs_footer_category">Footer</string>
+
+    <string name="status_bar_dashboard_title">Status bar</string>
+    <string name="status_bar_dashboard_summary">Clock, icons and network traffic</string>
 </resources>
