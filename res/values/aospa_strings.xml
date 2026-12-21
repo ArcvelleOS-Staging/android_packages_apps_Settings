@@ -53,6 +53,8 @@
     <string name="qs_brightness_position_title">Move to bottom</string>
     <string name="qs_brightness_position_summary">Place the brightness slider below the tiles in each panel where it is shown</string>
     <string name="qs_brightness_slider_round_title">Rounded brightness slider</string>
+    <string name="qs_bounce_effect_title">Early panel fade-in</string>
+    <string name="qs_bounce_effect_summary">Show the header and notifications sooner when using separate panels</string>
     <string name="qs_tiles_circular_title">Circular Quick Settings tiles</string>
     <string name="qs_tiles_circular_summary">Use circular corners, with pill shapes on wide tiles</string>
     <string name="qs_tiles_circular_settings_summary">Choose tile shape and size</string>
