@@ -133,9 +133,8 @@ class TrickyStore : SettingsPreferenceFragment() {
         ).isNullOrEmpty() || rkpController?.hasKeybox == true
 
         val targetContent = Settings.Secure.getString(requireContext().contentResolver, TARGET_KEY)
-        val targetCount = if (!targetContent.isNullOrEmpty()) {
-            targetContent.lines().count { it.isNotBlank() }
-        } else 0
+        val targets = TrickyStoreAppSettings.parseTargetList(targetContent)
+        val targetCount = targets.size
 
         findPreference<Preference>("ts_import_keybox")?.summary =
             when {
@@ -164,23 +163,15 @@ class TrickyStore : SettingsPreferenceFragment() {
             requireContext().contentResolver, TARGET_KEY
         ) ?: return getString(R.string.ts_verification_mode_auto)
 
-        var auto = 0; var cert = 0; var leaf = 0
-        content.lines().forEach { line ->
-            val trimmed = line.trim()
-            if (trimmed.isNotBlank()) when {
-                trimmed.endsWith("!") -> cert++
-                trimmed.endsWith("?") -> leaf++
-                else                  -> auto++
-            }
-        }
+        val targets = TrickyStoreAppSettings.parseTargetList(content)
+        if (targets.isEmpty()) return getString(R.string.ts_verification_mode_auto)
 
-        if (auto == 0 && cert == 0 && leaf == 0)
-            return getString(R.string.ts_verification_mode_auto)
-
+        val counts = targets.values.groupingBy { it }.eachCount()
         return buildList {
-            if (auto > 0) add(getString(R.string.ts_verification_auto_count, auto))
-            if (cert > 0) add(getString(R.string.ts_verification_cert_count, cert))
-            if (leaf > 0) add(getString(R.string.ts_verification_leaf_count, leaf))
+            counts[TargetMode.AUTO]?.let { add(getString(R.string.ts_verification_auto_count, it)) }
+            counts[TargetMode.CERT_GEN]?.let { add(getString(R.string.ts_verification_cert_count, it)) }
+            counts[TargetMode.LEAF_HACK]?.let { add(getString(R.string.ts_verification_leaf_count, it)) }
+            counts[TargetMode.SKIP]?.let { add(getString(R.string.ts_verification_skip_count, it)) }
         }.joinToString(" · ")
     }
 
