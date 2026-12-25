@@ -674,4 +674,7 @@
     <string name="hotspot_timeout_60">1 hour</string>
     <string name="hotspot_timeout_off">Never</string>
     <string name="hotspot_configuration_failed">Couldn’t change hotspot settings. Try again.</string>
+    <!-- Face unlock: only start after swiping up on the lock screen -->
+    <string name="security_settings_face_require_swipe_title">Swipe up to use Face Unlock</string>
+    <string name="security_settings_face_require_swipe_summary">Only look for your face after you swipe up on the lock screen</string>
 </resources>
