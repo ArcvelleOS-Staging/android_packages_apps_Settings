@@ -7,13 +7,7 @@
 
     <PreferenceCategory
         android:key="system_spoof_category"
-        android:title="@string/spoof_settings_title">
-
-        <Preference
-            android:key="play_integrity_fix"
-            android:title="@string/play_integrity_fix_title"
-            android:summary="@string/play_integrity_fix_summary"
-            android:fragment="com.android.settings.custom.spoofing.PlayIntegrityFix" />
+        android:title="@string/spoof_integrity_category">
 
         <Preference
             android:key="tricky_store"
@@ -22,23 +16,44 @@
             android:fragment="com.android.settings.custom.spoofing.TrickyStore" />
 
         <Preference
+            android:key="play_integrity_fix"
+            android:title="@string/play_integrity_fix_title"
+            android:summary="@string/play_integrity_fix_summary"
+            android:fragment="com.android.settings.custom.spoofing.PlayIntegrityFix" />
+
+        <Preference
+            android:key="obscura_settings"
+            android:title="@string/obscura_title"
+            android:summary="@string/obscura_summary"
+            android:fragment="com.android.settings.custom.obscura.ObscuraAppSettings" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="device_identity_category"
+        android:title="@string/spoof_device_identity_category">
+
+        <Preference
+            android:key="user_selectable_app_spoofing"
+            android:title="@string/user_selectable_app_spoofing_title"
+            android:summary="@string/user_selectable_app_spoofing_summary"
+            android:fragment="com.android.settings.system.spoofing.UserSelectedAppSpoofSettings" />
+
+        <Preference
             android:key="game_spoofing"
             android:title="@string/game_spoofing_title"
             android:summary="@string/game_spoofing_summary"
             android:fragment="com.android.settings.custom.spoofing.GameSpoofing" />
     </PreferenceCategory>
 
-    <!-- Hardware & App Spoofing Category -->
     <PreferenceCategory
         android:key="hardware_spoof_category"
         android:title="@string/hardware_spoof_category_title">
 
-        <!-- Per-App Device Spoofing -->
-        <Preference
-            android:key="user_selectable_app_spoofing"
-            android:title="@string/user_selectable_app_spoofing_title"
-            android:summary="@string/user_selectable_app_spoofing_summary"
-            android:fragment="com.android.settings.system.spoofing.UserSelectedAppSpoofSettings" />
+        <co.aospa.framework.preference.SecureSettingSwitchPreference
+            android:key="spoof_pif_photos"
+            android:title="@string/spoof_google_photos_label"
+            android:summary="@string/pif_spoof_photos_summary"
+            android:defaultValue="true" />
     </PreferenceCategory>
 
 </PreferenceScreen>

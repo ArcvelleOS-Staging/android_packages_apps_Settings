@@ -331,7 +331,9 @@
     <string name="pif_delete">Delete</string>
     <string name="pif_deleted">Deleted %s</string>
     <string name="pif_settings">Settings</string>
-    <string name="pif_spoof_photos">Spoof Google Photos</string>
+    <string name="spoof_integrity_category">Play Integrity</string>
+    <string name="spoof_device_identity_category">Device identity</string>
+    <string name="spoof_google_photos_label">Google Photos</string>
     <string name="pif_spoof_photos_summary">Unlimited original quality backup</string>
     <string name="pif_config_details">Configuration details</string>
     <string name="pif_failed">Failed: %s</string>
@@ -402,7 +404,7 @@
     <string name="gs_config_saved">Configuration saved</string>
     <string name="gs_loading_apps">Loading apps\u2026</string>
     <string name="gs_failed">Failed: %s</string>
-    <string name="spoofing_category_summary">Play Integrity, TrickyStore and game spoofing</string>
+    <string name="spoofing_category_summary">TrickyStore, Play Integrity, Obscura and device identity</string>
 
     <!-- Blur effects -->
     <string name="blur_settings_title">Blur effects</string>
@@ -413,10 +415,10 @@
     <string name="wallpaper_zoom_title">Wallpaper zoom</string>
     <string name="wallpaper_zoom_summary">Turn off to show the wallpaper without extra zoom</string>
 
-    <string name="hardware_spoof_category_title">Hardware &amp; app spoofing</string>
+    <string name="hardware_spoof_category_title">Hardware features</string>
 
     <!-- App Spoofing -->
-    <string name="user_selectable_app_spoofing_title">App Spoofing</string>
+    <string name="user_selectable_app_spoofing_title">App spoofing</string>
     <string name="user_selectable_app_spoofing_summary">Choose which apps to spoof device properties for</string>
     <string name="user_select_spoofing_profile_title">Select spoofing profile</string>
     <string name="app_spoofing_category_title">Per-App Spoofing</string>
