@@ -165,7 +165,9 @@ public class CategoryManager {
             mergeSecurityPrivacyKeys(context, mTileByComponentCache, mCategoryByKeyMap);
             sortCategories(context, mCategoryByKeyMap);
             filterDuplicateTiles(mCategoryByKeyMap);
-            filterSuppressedTiles(mCategoryByKeyMap);
+            if (com.android.settingslib.PixelNowPlaying.launchIntent(context) != null) {
+                filterSuppressedTiles(mCategoryByKeyMap);
+            }
             if (firstLoading) {
                 logTiles(context);
 

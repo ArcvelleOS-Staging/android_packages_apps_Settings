@@ -15809,7 +15809,7 @@
     <!-- Access HID end -->
     <!-- Now Playing settings strings -->
     <string name="now_playing_title">Now Playing</string>
-    <string name="now_playing_main_switch_title">Identify songs playing nearby</string>
+    <string name="now_playing_main_switch_title">Identify songs nearby or playing on this phone</string>
     <string name="now_playing_lockscreen_button_title">Show identify button on lock screen</string>
     <string name="now_playing_lockscreen_button_summary">Tap the search button on the lock screen to identify music playing nearby</string>
     <string name="now_playing_auto_detect_title">Auto-identify on lock screen</string>
