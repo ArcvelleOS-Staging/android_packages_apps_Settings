@@ -16,10 +16,9 @@
 
 package com.android.settings.notification;
 
-import android.content.ContentResolver;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.provider.Settings;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -27,12 +26,10 @@ import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 
 import com.android.settings.R;
+import com.android.settingslib.PixelNowPlaying;
 import com.android.settings.core.BasePreferenceController;
 
 public class NowPlayingPreferenceController extends BasePreferenceController {
-
-    private static final String PIXEL_NOW_PLAYING_PACKAGE =
-            "com.google.android.apps.pixel.nowplaying";
 
     public NowPlayingPreferenceController(@NonNull Context context, @NonNull String key) {
         super(context, key);
@@ -40,20 +37,13 @@ public class NowPlayingPreferenceController extends BasePreferenceController {
 
     @Override
     public int getAvailabilityStatus() {
-        return AVAILABLE;
+        return getPixelNowPlayingLaunchIntent() != null ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
     @Override
     @NonNull
     public CharSequence getSummary() {
-        if (getPixelNowPlayingLaunchIntent() != null) {
-            return mContext.getText(R.string.now_playing_main_switch_title);
-        }
-        final boolean enabled = Settings.Secure.getInt(
-                mContext.getContentResolver(),
-                Settings.Secure.NOW_PLAYING_ENABLED,
-                1) == 1;
-        return mContext.getText(enabled ? R.string.switch_on_text : R.string.switch_off_text);
+        return mContext.getText(R.string.now_playing_main_switch_title);
     }
 
     @Override
@@ -63,19 +53,20 @@ public class NowPlayingPreferenceController extends BasePreferenceController {
         }
         final Intent launchIntent = getPixelNowPlayingLaunchIntent();
         if (launchIntent != null) {
-            final ContentResolver resolver = mContext.getContentResolver();
-            if (Settings.Secure.getInt(resolver, Settings.Secure.NOW_PLAYING_ENABLED, 0) == 0) {
-                Settings.Secure.putInt(resolver, Settings.Secure.NOW_PLAYING_ENABLED, 1);
+            try {
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                mContext.startActivity(launchIntent);
+                return true;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // The companion can be disabled with the dashboard still open.
             }
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            mContext.startActivity(launchIntent);
-            return true;
         }
-        return false;
+        preference.setVisible(false);
+        return true;
     }
 
     @Nullable
     private Intent getPixelNowPlayingLaunchIntent() {
-        return mContext.getPackageManager().getLaunchIntentForPackage(PIXEL_NOW_PLAYING_PACKAGE);
+        return PixelNowPlaying.launchIntent(mContext);
     }
 }
