@@ -186,6 +186,10 @@ class FingerprintSettingsV2Fragment :
     preferenceScreen.isVisible = false
 
     val fingerprintManager = context.getSystemService(FINGERPRINT_SERVICE) as FingerprintManager
+    findPreference<Preference>("fingerprint_unlock_ripple")?.isVisible =
+      requireActivity().intent.getIntExtra(Intent.EXTRA_USER_ID, userId) == userId &&
+        fingerprintManager.sensorPropertiesInternal.any { it.isAnySidefpsType || it.isAnyUdfpsType }
+
 
     val backgroundDispatcher = Dispatchers.IO
     val activity = requireActivity()
