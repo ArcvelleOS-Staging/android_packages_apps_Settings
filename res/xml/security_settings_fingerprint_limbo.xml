@@ -44,6 +44,14 @@
             settings:controller="com.android.settings.biometrics.fingerprint.FingerprintSettingsRequireScreenOnToAuthPreferenceController" />
     </PreferenceCategory>
 
+    <co.aospa.framework.preference.SecureSettingSwitchPreference
+        android:key="fingerprint_unlock_ripple"
+        android:title="@string/fingerprint_unlock_ripple_title"
+        android:summary="@string/fingerprint_unlock_ripple_summary"
+        android:defaultValue="true"
+        settings:isPreferenceVisible="false"
+        settings:searchable="false" />
+
     <PreferenceCategory
         android:key="security_settings_fingerprint_footer">
     </PreferenceCategory>

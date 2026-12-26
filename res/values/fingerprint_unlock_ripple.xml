@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="fingerprint_unlock_ripple_title">Fingerprint unlock ripple</string>
+    <string name="fingerprint_unlock_ripple_summary">Show a ripple from the sensor when you unlock with your fingerprint</string>
+</resources>
