@@ -144,4 +144,28 @@
         <item>0</item>
         <item>1</item>
     </string-array>
+    <string-array name="status_bar_battery_entries">
+        <item>@string/status_bar_battery_percent_only</item>
+        <item>@string/status_bar_battery_percent</item>
+        <item>@string/status_bar_battery_default</item>
+        <item>@string/status_bar_battery_disabled</item>
+    </string-array>
+
+    <string-array name="status_bar_battery_values" translatable="false">
+        <item>percent_only</item>
+        <item>percent</item>
+        <item>default</item>
+        <item>disabled</item>
+    </string-array>
+    <string-array name="network_traffic_location_entries">
+        <item>@string/network_traffic_location_start</item>
+        <item>@string/network_traffic_location_end</item>
+    </string-array>
+
+    <string-array name="network_traffic_location_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+
+
 </resources>

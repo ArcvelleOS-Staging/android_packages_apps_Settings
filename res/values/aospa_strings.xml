@@ -590,7 +590,19 @@
     <string name="qs_footer_category">Footer</string>
 
     <string name="status_bar_dashboard_title">Status bar</string>
-    <string name="status_bar_dashboard_summary">Clock, icons and network traffic</string>
+    <string name="status_bar_dashboard_summary">Clock, battery, icons and network traffic</string>
+    <string name="status_bar_clock_category">Clock</string>
+    <string name="status_bar_battery_category">Battery indicator</string>
+    <string name="status_bar_battery_title">Battery style</string>
+    <string name="status_bar_battery_percent_only">Percentage only</string>
+    <string name="status_bar_battery_percent">Icon and percentage</string>
+    <string name="status_bar_battery_default">Icon only</string>
+    <string name="status_bar_battery_disabled">Hidden</string>
+    <string name="status_bar_network_traffic_category">Network traffic</string>
+    <string name="network_traffic_location_title">Status bar position</string>
+    <string name="network_traffic_location_start">Left (next to the clock)</string>
+    <string name="network_traffic_location_end">Right (next to status bar icons)</string>
+    <string name="status_bar_icons_category">Icons</string>
 
     <string name="lockscreen_media_art_settings_summary">Album art, filter, blur and dimming</string>
     <string name="lockscreen_battery_category">Battery and charging</string>
