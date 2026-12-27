@@ -219,6 +219,7 @@ data class ObscuraAppEntry(
     var isPlayStoreDetached: Boolean = false,
     var scopeMode: Int = ObscuraManager.SCOPE_MODE_DISABLED,
     var scopeList: Set<String> = emptySet(),
+    var whitelistKeepSystem: Boolean = true,
     var restrictInternet: Boolean = false,
     var restrictStorage: Boolean = false,
     var forceDataIsolation: Boolean = false,
@@ -517,6 +518,7 @@ val ObscuraAppEntry.isProtected: Boolean
 val ObscuraAppEntry.isConfigured: Boolean
     get() = isProtected ||
         scopeList.isNotEmpty() ||
+        !whitelistKeepSystem ||
         restrictInternet ||
         restrictStorage ||
         forceDataIsolation
@@ -777,6 +779,7 @@ private fun ObscuraAppSettingsContent(
                             entry.scopeMode,
                             entry.scopeList.toList(),
                             spoofs,
+                            entry.whitelistKeepSystem,
                         )
 
                         forceStopPackage(context, entry.packageName)
@@ -825,6 +828,7 @@ private fun ObscuraAppSettingsContent(
                     val detached = packageSet("detached_pkgs")
                     val isolated = packageSet("isolated_pkgs")
                     val dataIsolation = packageSet("data_isolation_pkgs")
+                    val whitelistHideSystem = packageSet("whitelist_hide_system_pkgs")
                     pm.getInstalledApplications(PackageManager.GET_META_DATA)
                         .map { app ->
                             val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM != 0) &&
@@ -858,6 +862,7 @@ private fun ObscuraAppSettingsContent(
                                 isPlayStoreDetached = app.packageName in detached,
                                 scopeMode = scopeMode,
                                 scopeList = scopeList,
+                                whitelistKeepSystem = app.packageName !in whitelistHideSystem,
                                 restrictInternet = isIsolatedApp && ObscuraManager.GID_INET in restrictedGids,
                                 restrictStorage = isIsolatedApp && restrictedGids.any {
                                     it in ObscuraManager.STORAGE_GIDS
@@ -1941,8 +1946,10 @@ private fun ObscuraScopePane(
                             text = when {
                                 isBlacklist ->
                                     "Blacklist hides ${app.scopeList.size} selected app(s) from ${app.label} while leaving system providers untouched."
-                                else ->
+                                app.whitelistKeepSystem ->
                                     "Whitelist hides user apps except ${app.scopeList.size} selected app(s). System apps & providers stay visible."
+                                else ->
+                                    "Strict Whitelist hides all non-core apps (including system apps) except ${app.scopeList.size} selected app(s)."
                             },
                             containerColor = if (isBlacklist) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -1953,6 +1960,16 @@ private fun ObscuraScopePane(
                         )
 
                         if (!isBlacklist) {
+                            ExpressiveSwitchTile(
+                                icon = Icons.Rounded.Security,
+                                title = "Keep system apps",
+                                subtitle = "Keep Contacts, Play Services & keyboard visible",
+                                checked = app.whitelistKeepSystem,
+                                shape = RoundedCornerShape(18.dp),
+                                onCheckedChange = {
+                                    onUpdate(app.copy(whitelistKeepSystem = it))
+                                },
+                            )
                             if (app.scopeList.isEmpty()) {
                                 InlineCalloutBanner(
                                     icon = Icons.Rounded.Warning,
