@@ -1059,6 +1059,7 @@ private fun ObscuraAppListScreen(
     val hiddenCount = remember(allApps) {
         allApps.count { it.isHidden || it.isLauncherHidden }
     }
+    val configuredCount = remember(allApps) { allApps.count { it.isConfigured } }
 
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
         LazyColumn(
@@ -1206,7 +1207,7 @@ private fun ObscuraAppListScreen(
                             shape = CircleShape,
                             label = {
                                 Text(
-                                    "Configured ($protectedCount)",
+                                    "Configured ($configuredCount)",
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                             },
@@ -1390,12 +1391,19 @@ private fun ObscuraAppListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                if (isProtected) {
+                if (entry.isConfigured) {
                     Spacer(modifier = Modifier.height(6.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        if (!isProtected) {
+                            StatusBadge(
+                                text = "Saved rules",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         if (isScoped) {
                             val isWhitelist = entry.scopeMode == ObscuraManager.SCOPE_MODE_WHITELIST
                             val isEmptyWhitelist = isWhitelist && entry.scopeList.isEmpty()
