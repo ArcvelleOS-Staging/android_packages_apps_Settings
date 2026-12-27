@@ -22,9 +22,9 @@
             android:defaultValue="false" />
 
         <co.aospa.framework.preference.SystemSettingSwitchPreference
-            android:key="qs_bounce_effect"
-            android:title="@string/qs_bounce_effect_title"
-            android:summary="@string/qs_bounce_effect_summary"
+            android:key="qs_panel_bounce"
+            android:title="@string/qs_panel_bounce_title"
+            android:summary="@string/qs_panel_bounce_summary"
             android:defaultValue="false" />
     </PreferenceCategory>
 
