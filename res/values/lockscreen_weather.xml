@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_screen_weather_provider">Weather source</string>
+    <string name="lock_screen_omnijaws_settings">OmniJaws settings</string>
+    <string name="lock_screen_weather_google">Google At a Glance</string>
+    <string name="lock_screen_weather_omni">OmniJaws</string>
+    <string name="lock_screen_weather_google_only">Google At a Glance · OmniJaws unavailable</string>
+    <string name="lock_screen_weather_omni_only">OmniJaws · To use Google, enable the Google app with At a Glance</string>
+</resources>

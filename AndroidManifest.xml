@@ -23,6 +23,10 @@ SPDX-License-Identifier: BSD-3-Clause-Clear -->
           android:sharedUserId="android.uid.system">
 
     <original-package android:name="com.android.settings"/>
+    <queries>
+        <package android:name="org.omnirom.omnijaws" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+    </queries>
 
     <!-- Permissions for reading or writing battery-related data. -->
     <permission
