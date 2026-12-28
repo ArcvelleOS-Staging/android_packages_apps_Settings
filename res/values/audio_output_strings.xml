@@ -47,6 +47,13 @@
     <string name="audio_sharing_page_title">Audio sharing</string>
     <string name="audio_sharing_page_summary">Share media with multiple audio devices</string>
     <string name="audio_output_dual_a2dp_title">Share Bluetooth audio</string>
+    <string name="audio_sharing_enable_bluetooth">Turn on Bluetooth to share audio</string>
+    <string name="audio_sharing_unavailable">Bluetooth audio sharing is unavailable</string>
+    <string name="audio_sharing_switching">Switching audio devices…</string>
+    <string name="audio_sharing_failed">Couldn’t connect both devices. Tap to try again.</string>
+    <string name="audio_sharing_waiting">Waiting for the other device to reconnect</string>
+    <string name="audio_sharing_active">Sharing audio with 2 devices</string>
+    <string name="audio_sharing_active_codec">Sharing audio with 2 devices · %1$s</string>
     <string name="audio_sharing_qs_title">Show in Quick Settings</string>
     <string name="audio_sharing_qs_summary">Choose two audio devices from the Bluetooth panel</string>
     <string name="audio_output_dual_a2dp_summary">Play media on two paired Bluetooth audio devices</string>
