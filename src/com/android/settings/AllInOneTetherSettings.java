@@ -53,6 +53,7 @@ import com.android.settings.widget.MainSwitchBarController;
 import com.android.settings.widget.SettingsMainSwitchBar;
 import com.android.settings.wifi.tether.WifiTetherApBandPreferenceController;
 import com.android.settings.wifi.tether.WifiTetherAutoOffPreferenceController;
+import com.android.settings.wifi.tether.WifiTetherHiddenSsidPreferenceController;
 import com.android.settings.wifi.tether.WifiTetherBasePreferenceController;
 import com.android.settings.wifi.tether.WifiTetherFooterPreferenceController;
 import com.android.settings.wifi.tether.WifiTetherPasswordPreferenceController;
@@ -119,6 +120,7 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
     private final AtomicReference<BluetoothPan> mBluetoothPan = new AtomicReference<>();
 
     private WifiTetherSSIDPreferenceController mSSIDPreferenceController;
+    private WifiTetherHiddenSsidPreferenceController mHiddenSsidController;
     private WifiTetherPasswordPreferenceController mPasswordPreferenceController;
     private WifiTetherApBandPreferenceController mApBandPreferenceController;
     private WifiTetherSecurityPreferenceController mSecurityPreferenceController;
@@ -187,6 +189,7 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
         mWifiManager = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
 
         mSSIDPreferenceController = use(WifiTetherSSIDPreferenceController.class);
+        mHiddenSsidController = use(WifiTetherHiddenSsidPreferenceController.class);
         mSecurityPreferenceController = use(WifiTetherSecurityPreferenceController.class);
         mPasswordPreferenceController = use(WifiTetherPasswordPreferenceController.class);
         mApBandPreferenceController = use(WifiTetherApBandPreferenceController.class);
@@ -330,6 +333,7 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
         final List<AbstractPreferenceController> controllers = new ArrayList<>();
         controllers.add(
                 new WifiTetherSSIDPreferenceController(context, listener));
+        controllers.add(new WifiTetherHiddenSsidPreferenceController(context, listener));
         controllers.add(
                 new WifiTetherPasswordPreferenceController(context, listener));
         controllers.add(
@@ -375,13 +379,17 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
     }
 
     private SoftApConfiguration buildNewConfig() {
-        final SoftApConfiguration.Builder configBuilder = new SoftApConfiguration.Builder();
+        final SoftApConfiguration.Builder configBuilder =
+                new SoftApConfiguration.Builder(mWifiManager.getSoftApConfiguration());
+        configBuilder.setHiddenSsid(mHiddenSsidController.isHiddenSsidEnabled());
         final int securityType = mSecurityPreferenceController.getSecurityType();
         configBuilder.setSsid(mSSIDPreferenceController.getSSID());
         if (securityType == SoftApConfiguration.SECURITY_TYPE_WPA2_PSK) {
             configBuilder.setPassphrase(
                     mPasswordPreferenceController.getPasswordValidated(securityType),
                     SoftApConfiguration.SECURITY_TYPE_WPA2_PSK);
+        } else if (securityType == SoftApConfiguration.SECURITY_TYPE_OPEN) {
+            configBuilder.setPassphrase(null, securityType);
         }
 // QTI_BEGIN: 2024-01-22: Android_UI: Avoid accessing AP Band preference controller when Wi-Fi Hotspot Speed Feature is enabled
         if (!FeatureFactory.getFeatureFactory()
@@ -394,6 +402,8 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
 
     private void updateDisplayWithNewConfig() {
         mSSIDPreferenceController.updateDisplay();
+        mHiddenSsidController.updateDisplay();
+        use(WifiTetherAutoOffPreferenceController.class).updateDisplay();
         mSecurityPreferenceController.updateDisplay();
         mPasswordPreferenceController.updateDisplay();
         mApBandPreferenceController.updateDisplay();
@@ -432,6 +442,8 @@ public class AllInOneTetherSettings extends RestrictedDashboardFragment
                         keys.add(KEY_WIFI_TETHER_NETWORK_NAME);
                         keys.add(KEY_WIFI_TETHER_NETWORK_PASSWORD);
                         keys.add(KEY_WIFI_TETHER_AUTO_OFF);
+                        keys.add(WifiTetherHiddenSsidPreferenceController.PREF_KEY + DEDUP_POSTFIX);
+                        keys.add("wifi_tether_connected_devices" + DEDUP_POSTFIX);
                         keys.add(KEY_WIFI_TETHER_NETWORK_AP_BAND);
                         keys.add(KEY_WIFI_TETHER_SECURITY);
                     }

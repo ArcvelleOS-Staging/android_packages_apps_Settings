@@ -23,9 +23,7 @@ import android.util.FeatureFlagUtils;
 import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
-import com.android.settings.R;
 import com.android.settings.core.FeatureFlags;
-import com.android.settings.wifi.tether.WifiTetherBasePreferenceController;
 
 /**
  * This controller helps to manage the state of hide SSID switch preference.
@@ -42,6 +40,10 @@ public class WifiTetherHiddenSsidPreferenceController extends
             WifiTetherBasePreferenceController.OnTetherConfigUpdateListener listener) {
         super(context, listener);
 
+        readConfiguration();
+    }
+
+    private void readConfiguration() {
         if (mWifiManager != null) {
             final SoftApConfiguration config = mWifiManager.getSoftApConfiguration();
             if (config != null) {
@@ -61,6 +63,7 @@ public class WifiTetherHiddenSsidPreferenceController extends
         if (mPreference == null) {
             return;
         }
+        readConfiguration();
         ((SwitchPreferenceCompat) mPreference).setChecked(mHiddenSsid);
     }
 
