@@ -37,7 +37,7 @@ class AODSchedulePreferenceController(
 
     override fun getSummary(): CharSequence {
         val mode = Settings.Secure.getIntForUser(mContext.contentResolver,
-                Settings.Secure.DOZE_ALWAYS_ON_AUTO_MODE, 0, UserHandle.USER_CURRENT)
+                Settings.Secure.DOZE_ALWAYS_ON_AUTO_MODE, 0, UserHandle.myUserId())
         return when (mode) {
             MODE_NIGHT -> mContext.getString(R.string.night_display_auto_mode_twilight)
             MODE_TIME -> mContext.getString(R.string.night_display_auto_mode_custom)
