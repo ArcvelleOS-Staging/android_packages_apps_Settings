@@ -145,6 +145,19 @@ public class WifiHotspotSpeedViewModelTest {
     @Test
     @UiThreadTest
     @EnableFlags(FLAG_ENABLE_2_AND_6_GHZ_HOTSPOT_SPEED)
+    public void on6gAvailableChanged_unsupportedBand_hideBothOptions() {
+        when(mWifiHotspotRepository.is6GHzBandSupported()).thenReturn(false);
+        when(mWifiHotspotRepository.isDualBand()).thenReturn(true);
+
+        mViewModel.on6gAvailableChanged(true);
+
+        assertThat(mViewModel.mSpeedInfoMap.get(SPEED_2GHZ_6GHZ).mIsVisible).isFalse();
+        assertThat(mViewModel.mSpeedInfoMap.get(SPEED_6GHZ).mIsVisible).isFalse();
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(FLAG_ENABLE_2_AND_6_GHZ_HOTSPOT_SPEED)
     public void on6gAvailableChanged_flagEnabledDualBandAnd6gAvailable_showDualBand() {
         when(mWifiHotspotRepository.isDualBand()).thenReturn(true);
 

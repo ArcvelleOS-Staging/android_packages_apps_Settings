@@ -29,6 +29,8 @@ import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
+import android.widget.Toast;
 
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
@@ -61,6 +63,7 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
     private PreferenceCategory mBlockedClientsPref;
     private FooterPreference mFooterPref;
 
+    private boolean mStarted;
     private boolean mSupportForceDisconnect;
 
     @Override
@@ -82,12 +85,12 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
         mClientLimitPref.setOnPreferenceChangeListener(this);
         mClientLimitPref.setHapticFeedbackMode(SliderPreference.HAPTIC_FEEDBACK_MODE_ON_ENDS);
 
-        updateBlockedClients();
-        updatePreferenceVisible();
+        mClientLimitPref.setVisible(false);
     }
 
     @Override
     public void onCapabilityChanged(@NonNull SoftApCapability softApCapability) {
+        if (!mStarted) return;
         mSupportForceDisconnect =
                 softApCapability.areFeaturesSupported(
                     SoftApCapability.SOFTAP_FEATURE_CLIENT_FORCE_DISCONNECT);
@@ -104,6 +107,9 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
             updateClientLimitSummary(mClientLimitPref.getValue());
         }
         mClientLimitPref.setVisible(canSetClientLimit);
+        for (int i = 0; i < mConnectedClientsPref.getPreferenceCount(); i++) {
+            mConnectedClientsPref.getPreference(i).setSelectable(mSupportForceDisconnect);
+        }
         updatePreferenceVisible();
     }
 
@@ -112,8 +118,9 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
             return;
         }
         boolean hasConnectedClient = mConnectedClientsPref.getPreferenceCount() > 0;
-        boolean hasBlockedClient = mBlockedClientsPref.getPreferenceCount() > 0;
-        mBlockedClientsPref.setVisible(mSupportForceDisconnect && hasBlockedClient);
+        boolean hasBlockedClient = mSupportForceDisconnect
+                && mBlockedClientsPref.getPreferenceCount() > 0;
+        mBlockedClientsPref.setVisible(hasBlockedClient);
         mConnectedClientsPref.setVisible(hasConnectedClient);
         mFooterPref.setVisible(!hasBlockedClient && !hasConnectedClient);
     }
@@ -132,6 +139,7 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
 
     @Override
     public void onClientsChanged(Collection<TetheredClient> clients) {
+        if (!mStarted) return;
         mConnectedClientsPref.removeAll();
         for (TetheredClient client : clients) {
             if (client.getTetheringType() != TetheringManager.TETHERING_WIFI) {
@@ -140,6 +148,7 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
             ConnectedClientPreference preference =
                 new ConnectedClientPreference(getActivity(), client);
             preference.setOnPreferenceClickListener(this);
+            preference.setSelectable(mSupportForceDisconnect);
             mConnectedClientsPref.addPreference(preference);
         }
         updatePreferenceVisible();
@@ -158,24 +167,21 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
                 return true;
             }
         }
-        return super.onPreferenceTreeClick(preference);
+        return false;
     }
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        if (preference != mClientLimitPref || !mClientLimitPref.isVisible()) {
+        if (!mStarted || preference != mClientLimitPref || !mClientLimitPref.isVisible()
+                || !(newValue instanceof Integer value)) {
             return false;
         }
-        final int value = (int) newValue;
         if (value < mClientLimitPref.getMin() || value > mClientLimitPref.getMax()) {
             return false;
         }
         final SoftApConfiguration softApConfiguration = mWifiManager.getSoftApConfiguration();
-        final SoftApConfiguration newSoftApConfiguration =
-                new SoftApConfiguration.Builder(softApConfiguration)
-                        .setMaxNumberOfClients(value)
-                        .build();
-        if (!mWifiManager.setSoftApConfiguration(newSoftApConfiguration)) {
+        if (!applyConfig(new SoftApConfiguration.Builder(softApConfiguration)
+                .setMaxNumberOfClients(value))) {
             return false;
         }
         updateClientLimitSummary(value);
@@ -189,21 +195,36 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
         mClientLimitPref.setSliderStateDescription(summary);
     }
 
-    private void blockClient(MacAddress mac, boolean isBlock) {
-        final SoftApConfiguration softApConfiguration = mWifiManager.getSoftApConfiguration();
-        final List<MacAddress> blockedClientList = softApConfiguration.getBlockedClientList();
-        if (isBlock) {
-            if (blockedClientList.contains(mac)) return;
-            blockedClientList.add(mac);
-        } else {
-            if (!blockedClientList.contains(mac)) return;
-            blockedClientList.remove(mac);
+    private boolean applyConfig(SoftApConfiguration.Builder builder) {
+        try {
+            if (mWifiManager.setSoftApConfiguration(builder.build())) return true;
+        } catch (IllegalArgumentException | SecurityException e) {
+            Log.w(TAG, "Hotspot configuration rejected", e);
         }
-        SoftApConfiguration newSoftApConfiguration =
-                new SoftApConfiguration.Builder(softApConfiguration)
-                        .setBlockedClientList(blockedClientList)
-                        .build();
-        mWifiManager.setSoftApConfiguration(newSoftApConfiguration);
+        Toast.makeText(requireContext(), R.string.hotspot_configuration_failed,
+                Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    private void blockClient(MacAddress mac, boolean block) {
+        if (!mStarted || !mSupportForceDisconnect) return;
+        final SoftApConfiguration config = mWifiManager.getSoftApConfiguration();
+        final List<MacAddress> blocked = new ArrayList<>(config.getBlockedClientList());
+        // A device cannot appear in both lists. Leave managed allowlists alone.
+        if (config.isClientControlByUserEnabled() || config.getAllowedClientList().contains(mac)) {
+            Toast.makeText(requireContext(), R.string.hotspot_configuration_failed,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (blocked.contains(mac) != block) {
+            if (block) {
+                blocked.add(mac);
+            } else {
+                blocked.remove(mac);
+            }
+            if (!applyConfig(new SoftApConfiguration.Builder(config)
+                    .setBlockedClientList(blocked))) return;
+        }
         updateBlockedClients();
     }
 
@@ -238,12 +259,15 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
     @Override
     public void onStart() {
         super.onStart();
+        mStarted = true;
+        updateBlockedClients();
         mWifiManager.registerSoftApCallback(getActivity().getMainExecutor(), this);
         mTetheringManager.registerTetheringEventCallback(getActivity().getMainExecutor(), this);
     }
 
     @Override
     public void onStop() {
+        mStarted = false;
         mTetheringManager.unregisterTetheringEventCallback(this);
         mWifiManager.unregisterSoftApCallback(this);
         super.onStop();
@@ -264,19 +288,22 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
             String hostName = null;
             String macAddress = client.getMacAddress().toString();
 
-            for (TetheredClient.AddressInfo addressInfo : client.getAddresses()) {
-                if (!TextUtils.isEmpty(addressInfo.getHostname())) {
-                    hostName = addressInfo.getHostname();
-                    break;
+            String ip = null;
+            for (TetheredClient.AddressInfo info : client.getAddresses()) {
+                if (TextUtils.isEmpty(hostName)) hostName = info.getHostname();
+                final java.net.InetAddress address = info.getAddress().getAddress();
+                if (ip == null || address instanceof java.net.Inet4Address) {
+                    ip = address.getHostAddress();
                 }
             }
 
-            setKey(macAddress);
-            if (!TextUtils.isEmpty(hostName)) {
-                setTitle(hostName);
-                setSummary(macAddress);
-            } else {
+            setKey("connected:" + macAddress);
+            if (TextUtils.isEmpty(hostName)) {
                 setTitle(macAddress);
+                setSummary(ip);
+            } else {
+                setTitle(android.text.BidiFormatter.getInstance().unicodeWrap(hostName));
+                setSummary(ip == null ? macAddress : macAddress + " · " + ip);
             }
         }
 
@@ -291,7 +318,7 @@ public class WifiTetherClientManager extends SettingsPreferenceFragment implemen
         public BlockedClientPreference(Context context, MacAddress mac) {
             super(context);
             mMacAddress = mac;
-            setKey(mac.toString());
+            setKey("blocked:" + mac);
             setTitle(mac.toString());
         }
 
