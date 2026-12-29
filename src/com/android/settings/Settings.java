@@ -683,6 +683,7 @@ public class Settings extends SettingsActivity {
     public static class ConnectedDeviceDashboardActivity extends SettingsActivity {}
     public static class PowerUsageSummaryActivity extends SettingsActivity { /* empty */ }
     public static class PowerUsageAdvancedActivity extends SettingsActivity { /* empty */ }
+    public static class BatteryMonitorActivity extends SettingsActivity { /* empty */ }
     public static class StorageDashboardActivity extends SettingsActivity {}
     public static class AccountDashboardActivity extends SettingsActivity {}
     public static class AccountsAndBackupDashboardActivity extends CatalystSettingsActivity {
