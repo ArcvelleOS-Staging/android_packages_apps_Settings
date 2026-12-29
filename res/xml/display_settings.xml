@@ -133,6 +133,7 @@
 
         <com.android.settings.custom.font.CustomFontPreference
             android:key="custom_font"
+            android:fragment="com.android.settings.custom.font.CustomFontSettings"
             android:title="@string/custom_font_title"
             android:summary="@string/custom_font_summary" />
 

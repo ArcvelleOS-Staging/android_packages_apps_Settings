@@ -248,18 +248,32 @@
 
     <!-- Custom font -->
     <string name="custom_font_title">Custom font</string>
-    <string name="custom_font_summary">Install a font file to use as the system font</string>
+    <string name="custom_font_summary">Preview a TTF or OTF file. Fonts you apply are saved on this device.</string>
+    <string name="custom_font_saved">Saved fonts</string>
+    <string name="custom_font_in_use">Applied</string>
+    <string name="custom_font_restore_default">Restore default font</string>
+    <string name="custom_font_remove">Remove</string>
+    <string name="custom_font_remove_title">Remove %1$s?</string>
+    <string name="custom_font_remove_message">This removes the saved copy from Settings. Your original file won’t be deleted.</string>
+    <string name="custom_font_remove_failed">Couldn’t remove the saved font</string>
+    <string name="custom_font_variable_weight">Variable weight · Headings and body text can use different weights.</string>
+    <string name="custom_font_fixed_weight">Fixed weight (%1$d) · Choose a variable font for more weights.</string>
     <string name="custom_font_applied_summary">Applied: %1$s</string>
     <string name="custom_font_preview_selected">Previewing: %1$s</string>
-    <string name="custom_font_selected_file">Selected font</string>
-    <string name="custom_font_no_font_applied">No custom font is applied</string>
+    <string name="custom_font_selected_file">Not saved yet</string>
+    <string name="custom_font_no_font_applied">System default</string>
     <string name="custom_font_preview_label">Preview</string>
     <string name="custom_font_preview_sample">Aa Bb Cc 123</string>
     <string name="custom_font_preview_body">The quick brown fox jumps over the lazy dog.</string>
     <string name="custom_font_apply">Apply</string>
+    <string name="custom_font_restart_title">Restart to apply font?</string>
+    <string name="custom_font_restart_message">Your font is saved. Restart your device to use it across the system.</string>
+    <string name="custom_font_reset_title">Restore default font?</string>
+    <string name="custom_font_reset_action">Restore and restart</string>
+    <string name="custom_font_restart_now">Restart now</string>
     <string name="add_font">Add font</string>
     <string name="reset_font">Reset</string>
-    <string name="reset_font_confirmation">Reset the system font and reboot now? The system font files are removed during reset.</string>
+    <string name="reset_font_confirmation">This clears all system font updates and restarts your device. Your saved fonts will still be available.</string>
     <string name="reset_font_and_reboot">Reset and reboot</string>
     <string name="toast_failed_apply_font">Failed to apply font</string>
     <string name="toast_invalid_font_file">Invalid font file</string>
@@ -468,7 +482,7 @@
     <string name="obscura_load_failed">Could not load Obscura settings. Close this page and try again.</string>
     <string name="obscura_import_confirm">Replace your Obscura configuration with this backup? Restart affected apps after importing to apply all changes.</string>
     <string name="obscura_reset_app">Reset app settings</string>
-    <string name="obscura_reset_app_message">Remove all Obscura controls and saved scope selections for %1$s? App data and other apps’ rules will be kept.</string>
+    <string name="obscura_reset_app_message">Remove all Obscura controls and saved scope selections for %1$s? App data and other appsâ€™ rules will be kept.</string>
     <string name="obscura_reboot_dialog_title">Restart System</string>
     <string name="obscura_reboot_dialog_message">Disabling visibility or Play Store restrictions requires a system restart for changes to fully take effect across all launchers, Play Store, and system services.\n\nWould you like to restart now?</string>
     <string name="obscura_reboot_dialog_button_now">Restart Now</string>
