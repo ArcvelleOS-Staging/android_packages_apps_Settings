@@ -34,20 +34,19 @@ public class FaceSettingsSwipePreferenceController extends FaceSettingsPreferenc
     public boolean isChecked() {
         // Only offered on devices that enable it by default, see getAvailabilityStatus()
         return Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                Settings.Secure.FACE_UNLOCK_ALWAYS_REQUIRE_SWIPE, 1, getUserId()) != 0;
+                Settings.Secure.FACE_UNLOCK_ALWAYS_REQUIRE_SWIPE, 0, getUserId()) != 0;
     }
 
     @Override
     public boolean setChecked(boolean isChecked) {
-        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+        return Settings.Secure.putIntForUser(mContext.getContentResolver(),
                 Settings.Secure.FACE_UNLOCK_ALWAYS_REQUIRE_SWIPE, isChecked ? 1 : 0, getUserId());
-        return true;
     }
 
     @Override
     public void updateState(Preference preference) {
         super.updateState(preference);
-        preference.setEnabled(FaceSettings.isFaceHardwareDetected(mContext)
+        preference.setEnabled(mFaceManager != null && FaceSettings.isFaceHardwareDetected(mContext)
                 && mFaceManager.hasEnrolledTemplates(getUserId()));
     }
 
