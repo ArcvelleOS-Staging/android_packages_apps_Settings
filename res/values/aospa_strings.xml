@@ -640,4 +640,12 @@
 
     <string name="qs_compact_preview_title">Compact Quick Settings</string>
     <string name="qs_compact_preview_summary">Start with your top tiles in the separate panel. Pull down or tap Show all to expand.</string>
+    <!-- Extended back gestures -->
+    <string name="edge_long_swipe_title">Long edge swipe</string>
+    <string name="edge_long_swipe_hint">Swipe farther from either edge until you see two arrows, then release. A shorter swipe still goes back.</string>
+    <string name="edge_long_swipe_off">Off</string>
+    <string name="edge_long_swipe_home">Home</string>
+    <string name="edge_long_swipe_overview">Recent apps</string>
+    <string name="edge_long_swipe_notifications">Notifications</string>
+    <string name="edge_long_swipe_qs">Quick Settings</string>
 </resources>
