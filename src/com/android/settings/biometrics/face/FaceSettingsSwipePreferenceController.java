@@ -32,7 +32,6 @@ public class FaceSettingsSwipePreferenceController extends FaceSettingsPreferenc
 
     @Override
     public boolean isChecked() {
-        // Only offered on devices that enable it by default, see getAvailabilityStatus()
         return Settings.Secure.getIntForUser(mContext.getContentResolver(),
                 Settings.Secure.FACE_UNLOCK_ALWAYS_REQUIRE_SWIPE, 0, getUserId()) != 0;
     }
