@@ -21,6 +21,8 @@ import androidx.preference.Preference
 import com.android.internal.logging.nano.MetricsProto
 import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,19 +68,35 @@ class TrickyStore : SettingsPreferenceFragment() {
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.data?.let { uri ->
-                try {
-                    val text = requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                        input.readBytes().toString(StandardCharsets.UTF_8)
-                    } ?: ""
-                    Settings.Secure.putString(
-                        requireContext().contentResolver,
-                        TARGET_KEY,
-                        text
-                    )
-                    toast(getString(R.string.ts_target_list_imported))
-                    refreshStatus()
-                } catch (e: Exception) {
-                    toast(getString(R.string.ts_failed, e.message ?: ""))
+                lifecycleScope.launch {
+                    val context = requireContext()
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                                input.readNBytes(MAX_TARGETS_BYTES + 1)
+                            } ?: throw IllegalArgumentException("Cannot read target list")
+                            require(bytes.size <= MAX_TARGETS_BYTES) { "Target list is too large" }
+                            val text = StandardCharsets.UTF_8.newDecoder()
+                                .onMalformedInput(CodingErrorAction.REPORT)
+                                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                                .decode(ByteBuffer.wrap(bytes))
+                                .toString()
+                            check(
+                                Settings.Secure.putString(
+                                    context.contentResolver,
+                                    TARGET_KEY,
+                                    text
+                                )
+                            ) { "Could not save target list" }
+                        }
+                        if (!isAdded) return@launch
+                        toast(getString(R.string.ts_target_list_imported))
+                        refreshStatus()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (isAdded) toast(getString(R.string.ts_failed, e.message ?: ""))
+                    }
                 }
             }
         }
@@ -213,8 +231,11 @@ class TrickyStore : SettingsPreferenceFragment() {
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.delete) { _, _ ->
-                Settings.Secure.putString(
-                    requireContext().contentResolver, PATCH_KEY, "")
+                if (!Settings.Secure.putString(
+                        requireContext().contentResolver, PATCH_KEY, "")) {
+                    toast(getString(R.string.ts_failed, "Could not clear patch date"))
+                    return@setNeutralButton
+                }
                 refreshStatus()
             }
             .create()
@@ -226,8 +247,11 @@ class TrickyStore : SettingsPreferenceFragment() {
                     toast(getString(R.string.ts_invalid_patch_date))
                     return@setOnClickListener
                 }
-                Settings.Secure.putString(
-                    requireContext().contentResolver, PATCH_KEY, value)
+                if (!Settings.Secure.putString(
+                        requireContext().contentResolver, PATCH_KEY, value)) {
+                    toast(getString(R.string.ts_failed, "Could not save patch date"))
+                    return@setOnClickListener
+                }
                 refreshStatus()
                 dialog.dismiss()
             }
@@ -266,5 +290,6 @@ class TrickyStore : SettingsPreferenceFragment() {
         private const val DROIDGUARD_PACKAGE = "com.google.android.gms.unstable"
         private const val GMS_PACKAGE = "com.google.android.gms"
         private const val RKPD_PACKAGE = "com.google.android.rkpdapp"
+        private const val MAX_TARGETS_BYTES = 256 * 1024
     }
 }

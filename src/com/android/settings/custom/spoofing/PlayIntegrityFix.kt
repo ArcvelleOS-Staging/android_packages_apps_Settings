@@ -22,8 +22,11 @@ import com.android.internal.logging.nano.MetricsProto
 import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
 import java.net.URL
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,21 +48,39 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.data?.let { uri ->
-                try {
-                    val content = requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                        input.readBytes().toString(StandardCharsets.UTF_8)
-                    } ?: ""
-                    val normalized = normalizePifPayload(content)
-                    Settings.Secure.putString(
-                        requireContext().contentResolver,
-                        PIF_CONFIG_KEY,
-                        normalized
-                    )
-                    killGmsTargets()
-                    toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
-                    refreshStatus()
-                } catch (e: Exception) {
-                    toast(getString(R.string.pif_failed, e.message ?: ""))
+                scope.launch {
+                    val context = requireContext()
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                                input.readNBytes(MAX_IMPORT_BYTES + 1)
+                            } ?: throw IllegalArgumentException("Cannot read config file")
+                            require(bytes.size <= MAX_IMPORT_BYTES) { "Config file is too large" }
+                            val content = StandardCharsets.UTF_8.newDecoder()
+                                .onMalformedInput(CodingErrorAction.REPORT)
+                                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                                .decode(ByteBuffer.wrap(bytes))
+                                .toString()
+                            val normalized = normalizePifPayload(content)
+                            val parsed = JSONObject(normalized)
+                            require(parsed.length() > 0) { "Config contains no usable fields" }
+                            check(
+                                Settings.Secure.putString(
+                                    context.contentResolver,
+                                    PIF_CONFIG_KEY,
+                                    normalized
+                                )
+                            ) { "Could not save profile" }
+                        }
+                        if (!isAdded) return@launch
+                        killGmsTargets()
+                        toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
+                        refreshStatus()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
+                    }
                 }
             }
         }
@@ -163,11 +184,14 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             .setMessage(R.string.pif_delete_message)
             .setPositiveButton(R.string.pif_delete) { _, _ ->
                 try {
-                    Settings.Secure.putString(
-                        requireContext().contentResolver,
-                        PIF_CONFIG_KEY,
-                        null
-                    )
+                    check(
+                        Settings.Secure.putString(
+                            requireContext().contentResolver,
+                            PIF_CONFIG_KEY,
+                            null
+                        )
+                    ) { "Could not remove profile" }
+                    killGmsTargets()
                     toast(getString(R.string.pif_deleted, PIF_CONFIG_NAME))
                     refreshStatus()
                 } catch (e: Exception) {
@@ -186,6 +210,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { fetchAutomaticPif() }
+                if (!isAdded) return@launch
                 when (result) {
                     is PifFetchResult.Success -> {
                         check(Settings.Secure.putString(requireContext().contentResolver,
@@ -198,10 +223,10 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     }
                     is PifFetchResult.Error -> toast(getString(R.string.pif_failed, result.message))
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                toast(getString(R.string.pif_failed, e.message ?: ""))
+                if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
                 if (isAdded) {
                     actions.forEach { findPreference<Preference>(it)?.isEnabled = true }
@@ -242,6 +267,8 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     }
                 }
 
+                if (!isAdded) return@launch
+
                 if (devices.isEmpty()) {
                     toast(getString(R.string.pif_failed, "No devices found"))
                     return@launch
@@ -261,12 +288,16 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                toast(getString(R.string.pif_failed, e.message ?: ""))
+                if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
-                fetchPref.summary = getString(R.string.pif_fetch_pixel_beta_summary)
-                fetchPref.isEnabled = true
-                findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
+                if (isAdded) {
+                    fetchPref.summary = getString(R.string.pif_fetch_pixel_beta_summary)
+                    fetchPref.isEnabled = true
+                    findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
+                }
             }
         }
     }
@@ -285,13 +316,16 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                         PifChannel.CANARY -> buildCanaryPifFromDevice(device, apiKey ?: "")
                     }
                 }
+                if (!isAdded) return@launch
                 when (result) {
                     is PifFetchResult.Success -> {
-                        Settings.Secure.putString(
-                            requireContext().contentResolver,
-                            PIF_CONFIG_KEY,
-                            result.pifData.toString(2)
-                        )
+                        check(
+                            Settings.Secure.putString(
+                                requireContext().contentResolver,
+                                PIF_CONFIG_KEY,
+                                result.pifData.toString(2)
+                            )
+                        ) { "Could not save profile" }
                         killGmsTargets()
                         toast(getString(R.string.pif_fetched_model, result.model))
                         refreshStatus()
@@ -300,12 +334,16 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                         toast(getString(R.string.pif_failed, result.message))
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                toast(getString(R.string.pif_failed, e.message ?: ""))
+                if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
-                fetchPref?.summary = getString(R.string.pif_fetch_pixel_beta_summary)
-                fetchPref?.isEnabled = true
-                findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
+                if (isAdded) {
+                    fetchPref?.summary = getString(R.string.pif_fetch_pixel_beta_summary)
+                    fetchPref?.isEnabled = true
+                    findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
+                }
             }
         }
     }
@@ -337,6 +375,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private const val GMS_PACKAGE = "com.google.android.gms"
         private const val DROIDGUARD_PACKAGE = "com.google.android.gms.unstable"
         private const val MAX_QPR = 4
+        private const val MAX_IMPORT_BYTES = 64 * 1024
 
         private val DEVICE_MODEL_MAP = mapOf(
             "oriole" to "Pixel 6",
@@ -394,7 +433,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private fun readConfigData(content: String): Map<String, String> {
             return try {
                 val result = mutableMapOf<String, String>()
-                val trimmed = content.trim()
+                val trimmed = content.removePrefix("\uFEFF").trim()
                 if (trimmed.startsWith("{")) {
                     val json = JSONObject(trimmed)
                     json.keys().forEach { key -> result[key] = json.optString(key, "") }
@@ -419,7 +458,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
          * suitable for storage in Settings.Secure.
          */
         private fun normalizePifPayload(raw: String): String {
-            val trimmed = raw.trim()
+            val trimmed = raw.removePrefix("\uFEFF").trim()
             if (trimmed.isEmpty()) return "{}"
             if (trimmed.startsWith("{")) return trimmed
             val json = JSONObject()
