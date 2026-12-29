@@ -45,7 +45,13 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
 
     public static final BaseSearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
-            new BaseSearchIndexProvider(R.xml.always_on_display_schedule);
+            new BaseSearchIndexProvider(R.xml.always_on_display_schedule) {
+                @Override
+                protected boolean isPageSearchEnabled(android.content.Context context) {
+                    return new AODSchedulePreferenceController(context,
+                            "always_on_display_schedule").isAvailable();
+                }
+            };
 
     private static final String MODE_KEY = "doze_always_on_auto_mode";
     private static final String SINCE_PREF_KEY = "doze_always_on_auto_since";
@@ -74,9 +80,11 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         mTillPref = findPreference(TILL_PREF_KEY);
         mTillPref.setOnPreferenceClickListener(this);
 
-        final int mode = Settings.Secure.getIntForUser(getActivity().getContentResolver(),
+        final int savedMode = Settings.Secure.getIntForUser(getActivity().getContentResolver(),
                 MODE_KEY, MODE_DISABLED, UserHandle.myUserId());
         mModePref = findPreference(MODE_KEY);
+        final int mode = mModePref.findIndexOfValue(String.valueOf(savedMode)) >= 0
+                ? savedMode : MODE_DISABLED;
         mModePref.setValue(String.valueOf(mode));
         mModePref.setSummary(mModePref.getEntry());
         mModePref.setOnPreferenceChangeListener(this);
@@ -91,6 +99,7 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         final int index = mModePref.findIndexOfValue(selected);
         if (index < 0) return false;
         final int value = Integer.parseInt(selected);
+        if (!validTimes(value, getCustomTimeSetting())) return false;
         if (!Settings.Secure.putIntForUser(requireContext().getContentResolver(),
                 MODE_KEY, value, UserHandle.myUserId())) return false;
         mModePref.setSummary(mModePref.getEntries()[index]);
@@ -171,10 +180,18 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         }
     }
 
+    private boolean validTimes(int mode, String[] times) {
+        if (mode != MODE_TIME || !times[0].equals(times[1])) return true;
+        android.widget.Toast.makeText(requireContext(), R.string.aod_schedule_equal_times,
+                android.widget.Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
     private void updateTimeSetting(boolean since, int hour, int minute) {
         if (!isAdded()) return;
         final String[] times = getCustomTimeSetting();
         times[since ? 0 : 1] = LocalTime.of(hour, minute).toString();
+        if (!validTimes(Integer.parseInt(mModePref.getValue()), times)) return;
         if (Settings.Secure.putStringForUser(requireContext().getContentResolver(),
                 Settings.Secure.DOZE_ALWAYS_ON_AUTO_TIME,
                 times[0] + "," + times[1], UserHandle.myUserId())) {

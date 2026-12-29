@@ -702,4 +702,5 @@
     <string name="always_on_display_schedule_sunrise">Sunrise</string>
     <string name="always_on_display_schedule_mixed_sunset">Sunset to a custom time</string>
     <string name="always_on_display_schedule_mixed_sunrise">Custom time to sunrise</string>
+    <string name="aod_schedule_equal_times">Choose different start and end times.</string>
 </resources>
