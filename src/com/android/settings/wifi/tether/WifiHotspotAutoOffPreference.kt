@@ -73,7 +73,7 @@ class WifiHotspotAutoOffPreference :
     override fun getSummary(context: Context): CharSequence? {
         val timeout = getTimeout(context)
         val index = context.resources.getStringArray(values).indexOf(timeout.toString())
-        return if (timeout > 0 && index >= 0) {
+        return if (index >= 0) {
             context.resources.getStringArray(valuesDescription)[index]
         } else {
             context.getString(R.string.wifi_hotspot_auto_off_summary)
@@ -119,14 +119,17 @@ class WifiHotspotAutoOffPreference :
             getTimeout(context).toString() as T?
 
         override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {
-            val timeout = (value as? String)?.toLongOrNull() ?: return
+            if (key != KEY || value !is String ||
+                value !in context.resources.getStringArray(R.array.hotspot_idle_timeout_values)
+            ) return
+            val timeout = value.toLongOrNull() ?: return
 
             context.wifiSoftApConfig?.let { currentConfig ->
                 val newConfig = SoftApConfiguration.Builder(currentConfig).apply {
-                    setAutoShutdownEnabled(timeout > 0)
-                    if (timeout > 0) setShutdownTimeoutMillis(timeout)
+                    setAutoShutdownEnabled(timeout != 0L)
+                    if (timeout != 0L) setShutdownTimeoutMillis(timeout)
                     if (needShutdownSecondarySap) {
-                        setBridgedModeOpportunisticShutdownEnabled(timeout > 0)
+                        setBridgedModeOpportunisticShutdownEnabled(timeout != 0L)
                     }
                 }.build()
 
