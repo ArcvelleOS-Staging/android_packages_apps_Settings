@@ -61,6 +61,12 @@ public class UserBackupSettingsActivity extends SettingsActivity implements Inde
 
         BackupSettingsHelper backupHelper = new BackupSettingsHelper(this);
 
+        if (BackupSettingsHelper.isVanilla() && BackupSettingsHelper.localBackup(this) != null) {
+            startActivity(new Intent(this, com.android.settings.backup.transport.TransportActivity.class));
+            finish();
+            return;
+        }
+
         if (!backupHelper.isBackupProvidedByManufacturer()) {
             // If manufacturer specific backup settings are not provided then launch
             // the backup settings provided by backup transport or the default one directly.

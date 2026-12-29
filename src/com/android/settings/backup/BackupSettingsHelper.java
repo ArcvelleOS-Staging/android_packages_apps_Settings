@@ -23,6 +23,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -31,6 +32,8 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.settings.R;
 import com.android.settings.Settings.PrivacySettingsActivity;
+import com.android.settings.backup.transport.TransportActivity;
+import com.android.settings.backup.transport.TransportHelper;
 
 import java.net.URISyntaxException;
 
@@ -56,10 +59,8 @@ public class BackupSettingsHelper {
      * @return Intent for launching backup settings
      */
     public Intent getIntentForBackupSettings() {
-        Intent intent;
-        if (isIntentProvidedByTransport()) {
-            intent = getIntentForBackupSettingsFromTransport();
-        } else {
+        Intent intent = getIntentForBackupSettingsFromTransport();
+        if (intent == null || intent.resolveActivity(mContext.getPackageManager()) == null) {
             Log.e(TAG, "Backup transport has not provided an intent"
                     + " or the component for the intent is not found!");
             intent = getIntentForDefaultBackupSettings();
@@ -97,11 +98,36 @@ public class BackupSettingsHelper {
     }
 
 
-    /**
-     * Checks if the manufacturer provided an intent to launch its backup settings screen
-     * in the config file.
-     */
+    static boolean isVanilla() {
+        // The ROM flavor stays vanilla when the user installs a separate GApps package.
+        return "vanilla".equals(SystemProperties.get("ro.aospa.build.flavor"));
+    }
+
+    public static Intent localBackup(Context context) {
+        if ((!isVanilla() && !"gapps".equals(SystemProperties.get("ro.aospa.build.flavor")))
+                || UserHandle.myUserId() != UserHandle.USER_SYSTEM
+                || !context.getSystemService(android.os.UserManager.class).isUserUnlocked()
+                || context.getSystemService(android.app.admin.DevicePolicyManager.class)
+                        .isDeviceManaged()) return null;
+        Intent intent = new Intent("android.settings.APP_DATA_BACKUP_SETTINGS")
+                .setPackage("com.android.appdatabackup");
+        android.content.pm.ActivityInfo info = intent.resolveActivityInfo(
+                context.getPackageManager(), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+                        | android.content.pm.PackageManager.MATCH_SYSTEM_ONLY);
+        if (info == null || !info.enabled || !info.exported
+                || !"com.android.appdatabackup".equals(info.packageName)
+                || !info.applicationInfo.isSystemApp()) return null;
+        return intent.setClassName(info.packageName, info.name);
+    }
+
+    boolean hasCurrentProvider() {
+        return !isVanilla() || new TransportHelper(mContext).isCurrentProviderAvailable();
+    }
+
     public boolean isBackupProvidedByManufacturer() {
+        if (isVanilla()) {
+            return localBackup(mContext) != null;
+        }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Checking if intent provided by manufacturer");
         }
@@ -115,6 +141,9 @@ public class BackupSettingsHelper {
      * Returns the label for the backup settings item provided by the manufacturer.
      */
     public String getLabelProvidedByManufacturer() {
+        if (isVanilla()) {
+            return mContext.getString(R.string.backup_transport_setting_label);
+        }
         return mContext.getResources().getString(R.string.config_backup_settings_label);
     }
 
@@ -122,6 +151,9 @@ public class BackupSettingsHelper {
      * Returns the intent to the backup settings screen provided by the manufacturer.
      */
     public Intent getIntentProvidedByManufacturer() {
+        if (isVanilla()) {
+            return new Intent(mContext, TransportActivity.class);
+        }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Getting a backup settings intent provided by manufacturer");
         }
@@ -174,8 +206,10 @@ public class BackupSettingsHelper {
      */
     private Intent getIntentFromBackupTransport() {
         try {
+            String name = mBackupManager.getCurrentTransport();
+            if (TextUtils.isEmpty(name)) return null;
             Intent intent =
-                    mBackupManager.getDataManagementIntent(mBackupManager.getCurrentTransport());
+                    mBackupManager.getDataManagementIntent(name);
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 if (intent != null) {
                     Log.d(TAG, "Parsed intent from backup transport: " + intent.toString());
@@ -206,9 +240,11 @@ public class BackupSettingsHelper {
     @VisibleForTesting
     CharSequence getLabelFromBackupTransport() {
         try {
+            String name = mBackupManager.getCurrentTransport();
+            if (TextUtils.isEmpty(name)) return null;
             CharSequence label =
                     mBackupManager.getDataManagementLabelForUser(
-                            UserHandle.myUserId(), mBackupManager.getCurrentTransport());
+                            UserHandle.myUserId(), name);
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Log.d(TAG, "Received the backup settings label from backup transport: " + label);
             }
@@ -222,8 +258,10 @@ public class BackupSettingsHelper {
     @VisibleForTesting
     String getSummaryFromBackupTransport() {
         try {
+            String name = mBackupManager.getCurrentTransport();
+            if (TextUtils.isEmpty(name)) return null;
             String summary =
-                    mBackupManager.getDestinationString(mBackupManager.getCurrentTransport());
+                    mBackupManager.getDestinationString(name);
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Log.d(TAG,
                         "Received the backup settings summary from backup transport: " + summary);
@@ -233,22 +271,5 @@ public class BackupSettingsHelper {
             Log.e(TAG, "Error getting data management summary", e);
         }
         return null;
-    }
-
-    public static Intent localBackup(Context context) {
-        if ((!"vanilla".equals(android.os.SystemProperties.get("ro.aospa.build.flavor")) && !"gapps".equals(android.os.SystemProperties.get("ro.aospa.build.flavor")))
-                || android.os.UserHandle.myUserId() != android.os.UserHandle.USER_SYSTEM
-                || !context.getSystemService(android.os.UserManager.class).isUserUnlocked()
-                || context.getSystemService(android.app.admin.DevicePolicyManager.class)
-                        .isDeviceManaged()) return null;
-        Intent intent = new Intent("android.settings.APP_DATA_BACKUP_SETTINGS")
-                .setPackage("com.android.appdatabackup");
-        android.content.pm.ActivityInfo info = intent.resolveActivityInfo(
-                context.getPackageManager(), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
-                        | android.content.pm.PackageManager.MATCH_SYSTEM_ONLY);
-        if (info == null || !info.enabled || !info.exported
-                || !"com.android.appdatabackup".equals(info.packageName)
-                || !info.applicationInfo.isSystemApp()) return null;
-        return intent.setClassName(info.packageName, info.name);
     }
 }

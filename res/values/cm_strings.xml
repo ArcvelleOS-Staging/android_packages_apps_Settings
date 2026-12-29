@@ -16,8 +16,15 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Backup Transport selection settings menu and activity title -->
-    <string name="backup_transport_setting_label">Change backup provider</string>
-    <string name="backup_transport_title">Select backup provider</string>
+    <string name="backup_transport_setting_label">Backup and restore</string>
+    <string name="backup_transport_title">Backup and restore</string>
+    <string name="backup_provider_change_failed">Couldn’t change backup provider. Try again.</string>
+    <string name="backup_provider_unavailable">No backup providers available</string>
+    <string name="backup_provider_title">Backup and restore</string>
+    <string name="backup_provider_google">Google Backup</string>
     <string name="local_backup_title">Local backup</string>
     <string name="local_backup_summary">Back up apps and data to this device or restore a saved copy</string>
+    <string name="cloud_backup_summary">Manage backup for your Google Account</string>
+    <string name="use_google_backup">Use Google Backup?</string>
+    <string name="confirm_google_backup">This selects Google for Android backups. Your local files stay on this device. Review your choices on the next screen.</string>
 </resources>

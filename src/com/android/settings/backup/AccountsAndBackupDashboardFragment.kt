@@ -18,11 +18,13 @@ package com.android.settings.backup
 
 import android.app.settings.SettingsEnums
 import android.content.Context
+import android.content.Intent
 import android.content.Intent.EXTRA_USER
 import android.os.UserHandle
 import android.os.UserHandle.myUserId
 import android.os.UserManager
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import com.android.settings.CatalystFragment
 import com.android.settings.R
 import com.android.settings.accounts.ManageAccountsScreen
@@ -65,6 +67,32 @@ class AccountsAndBackupDashboardFragment : CatalystFragment() {
 
     override fun getPreferenceScreenBindingKey(context: Context) = AccountsAndBackupScreen.KEY
 
+    override fun onResume() {
+        super.onResume()
+        val profile = arguments?.getInt(EXTRA_PROFILE, PERSONAL) ?: PERSONAL
+        if (profile != PERSONAL) return
+
+        val group = findPreference<PreferenceCategory>(AccountsAndBackupScreen.KEY_BACKUP) ?: return
+        val existing = group.findPreference<Preference>(KEY_PROVIDER)
+        if (BackupSettingsHelper.localBackup(requireContext()) == null) {
+            existing?.let { group.removePreference(it) }
+            return
+        }
+        val row = existing ?: Preference(group.context).apply {
+            key = KEY_PROVIDER
+            if (BackupSettingsHelper.isVanilla()) {
+                setTitle(R.string.backup_provider_title)
+                intent = Intent(context, UserBackupSettingsActivity::class.java)
+            } else {
+                setTitle(R.string.local_backup_title)
+                intent = BackupSettingsHelper.localBackup(context)
+            }
+            isPersistent = false
+            group.addPreference(this)
+        }
+        row.setSummary(R.string.local_backup_summary)
+    }
+
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         if (preference.key == ManageAccountsScreen.KEY) {
             arguments?.getInt(EXTRA_PROFILE, PERSONAL)?.let { profileType ->
@@ -81,6 +109,8 @@ class AccountsAndBackupDashboardFragment : CatalystFragment() {
     }
 
     companion object {
+        private const val KEY_PROVIDER = "backup_provider"
+
         @JvmField
         val SEARCH_INDEX_DATA_PROVIDER: BaseSearchIndexProvider =
             object : BaseSearchIndexProvider() {

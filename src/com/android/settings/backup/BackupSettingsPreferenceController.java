@@ -50,6 +50,7 @@ public class BackupSettingsPreferenceController extends AbstractPreferenceContro
 
         Preference backupSettings = screen.findPreference(BACKUP_SETTINGS);
         Preference manufacturerSettings = screen.findPreference(MANUFACTURER_SETTINGS);
+        backupSettings.setVisible(settingsHelper.hasCurrentProvider());
         backupSettings.setIntent(mBackupSettingsIntent);
         backupSettings.setTitle(mBackupSettingsTitle);
         backupSettings.setSummary(mBackupSettingsSummary);

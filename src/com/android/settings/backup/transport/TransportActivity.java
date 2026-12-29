@@ -34,9 +34,11 @@ public class TransportActivity extends SettingsActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
 
         InsetUtils.applyWindowInsetsListener(findViewById(R.id.main_content));
 
+        if (savedInstanceState != null) return;
         getSupportFragmentManager().beginTransaction()
             .replace(R.id.main_content, new TransportFragment())
             .commit();

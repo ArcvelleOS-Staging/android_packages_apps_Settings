@@ -18,6 +18,8 @@ package com.android.settings.backup.transport;
 
 import android.app.settings.SettingsEnums;
 import android.content.Context;
+import com.android.settings.backup.BackupSettingsHelper;
+import android.widget.Toast;
 import com.android.settings.R;
 import com.android.settings.backup.transport.TransportPreferenceController.OnTransportChangedListener;
 import com.android.settings.dashboard.DashboardFragment;
@@ -63,7 +65,18 @@ public class TransportFragment extends DashboardFragment implements OnTransportC
 
     @Override
     public void onTransportChanged(String transportName) {
-        requireActivity().finish();
+        if (isAdded()) {
+            Context context = requireContext();
+            try {
+                if (transportName.equals(new TransportHelper(context).getCurrentTransport())) {
+                    startActivity(new BackupSettingsHelper(context).getIntentForBackupSettings());
+                    return;
+                }
+            } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                // A provider may disappear after the user taps its row.
+            }
+            Toast.makeText(context, R.string.backup_provider_unavailable, Toast.LENGTH_SHORT).show();
+        }
     }
 
 }

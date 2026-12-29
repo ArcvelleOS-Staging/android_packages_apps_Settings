@@ -22,80 +22,125 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.util.Log;
-import androidx.annotation.Nullable;
 
 import com.android.settings.R;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Helper class for {@link TransportActivity} that interacts with {@link IBackupManager}.
  */
-class TransportHelper {
+public class TransportHelper {
     private static final String TAG = "TransportHelper";
+    private static final String GOOGLE = "com.google.android.gms/.backup.BackupTransportService";
+    private static final String GOOGLE_FULL =
+            "com.google.android.gms/com.google.android.gms.backup.BackupTransportService";
 
-    private final IBackupManager mBackupManager = IBackupManager.Stub.asInterface(
-        ServiceManager.getService(Context.BACKUP_SERVICE));
+    private static final String GOOGLE_RESTORE =
+            "com.google.android.apps.restore/.transport.BackupTransportService";
+    private static final String GOOGLE_RESTORE_FULL =
+            "com.google.android.apps.restore/com.google.android.apps.restore.transport.BackupTransportService";
 
-    private Context mContext;
+    private static boolean isGoogleBackup(String name) {
+        return GOOGLE.equals(name) || GOOGLE_FULL.equals(name)
+                || GOOGLE_RESTORE.equals(name) || GOOGLE_RESTORE_FULL.equals(name);
+    }
 
-    TransportHelper(Context context) {
-        mContext = context;
+    private final IBackupManager mBackupManager;
+    private final String[] mIgnored;
+
+    public TransportHelper(Context context) {
+        this(IBackupManager.Stub.asInterface(ServiceManager.getService(Context.BACKUP_SERVICE)),
+                context.getResources().getStringArray(R.array.config_ignored_backup_transports));
+    }
+
+    TransportHelper(IBackupManager manager, String[] ignored) {
+        mBackupManager = manager;
+        mIgnored = ignored;
+    }
+
+    public boolean isCurrentProviderAvailable() {
+        return getAvailableNames().contains(getCurrentTransport());
+    }
+
+    private Set<String> getAvailableNames() {
+        Set<String> names = new LinkedHashSet<>();
+        if (mBackupManager == null) return names;
+        try {
+            String[] registered = mBackupManager.listAllTransports();
+            if (registered != null) {
+                for (String name : registered) {
+                    if (isGoogleBackup(name)) {
+                        names.add(name);
+                    }
+                }
+                names.removeAll(Arrays.asList(mIgnored));
+            }
+        } catch (RemoteException | SecurityException e) {
+            Log.w(TAG, "Cannot list backup providers", e);
+        }
+        return names;
     }
 
     List<Transport> getTransports() {
-        String[] backupTransports = getBackupTransports();
-        if (backupTransports == null) return Collections.emptyList();
-        ArrayList<Transport> transports = new ArrayList<>(backupTransports.length);
-        String[] ignoredTransports = mContext.getResources().getStringArray(
-                R.array.config_ignored_backup_transports);
-        for (String name : getBackupTransports()) {
-            boolean ignored = false;
-            for (String ignoredTransport : ignoredTransports) {
-                if (name.equals(ignoredTransport)) ignored = true;
+        List<Transport> transports = new ArrayList<>();
+        Set<String> names = getAvailableNames();
+        // Some GApps bundles register both the legacy and the new cloud service.
+        // Display a single Google row, and prefer the active service if there is one.
+        String current = getCurrentTransport();
+        String cloud = names.contains(current) && isGoogleBackup(current) ? current : null;
+        if (cloud == null) {
+            for (String candidate : new String[] {GOOGLE, GOOGLE_FULL,
+                    GOOGLE_RESTORE, GOOGLE_RESTORE_FULL}) {
+                if (names.contains(candidate)) {
+                    cloud = candidate;
+                    break;
+                }
             }
-            if (ignored) continue;
+        }
+        for (String name : names) {
+            if (isGoogleBackup(name) && !name.equals(cloud)) continue;
             CharSequence label = getLabelFromBackupTransport(name);
-            if (label == null || label.length() == 0) label = name;
-            Transport transport = new Transport(name, label, getSummaryFromBackupTransport(name));
-            transports.add(transport);
+            if (label != null && label.length() == 0) label = null;
+            transports.add(new Transport(name, label, getSummaryFromBackupTransport(name)));
         }
         return transports;
     }
 
-    void selectTransport(String name) {
+    String getCurrentTransport() {
+        if (mBackupManager == null) return null;
         try {
-            mBackupManager.selectBackupTransport(name);
-        } catch (RemoteException e) {
-            Log.e(TAG, "Error selecting transport: " + name, e);
+            return mBackupManager.getCurrentTransport();
+        } catch (RemoteException | SecurityException e) {
+            Log.w(TAG, "Cannot read current backup provider", e);
+            return null;
         }
     }
 
-    @Nullable
-    private String[] getBackupTransports() {
+    boolean selectTransport(String name) {
+        Set<String> names = getAvailableNames();
+        if (!names.contains(name)) return false;
         try {
-            String[] transports = mBackupManager.listAllTransports();
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Received all backup transports: " + Arrays.toString(transports));
+            if (!name.equals(mBackupManager.getCurrentTransport())) {
+                // selectBackupTransport returns the old provider, which may be null.
+                mBackupManager.selectBackupTransport(name);
             }
-            return transports;
-        } catch (RemoteException e) {
-            Log.e(TAG, "Error getting all backup transports", e);
+            return name.equals(mBackupManager.getCurrentTransport());
+        } catch (RemoteException | SecurityException e) {
+            Log.w(TAG, "Cannot change backup provider", e);
+            return false;
         }
-        return null;
     }
 
     private CharSequence getLabelFromBackupTransport(String transport) {
         try {
-            CharSequence label = mBackupManager.getDataManagementLabelForUser(UserHandle.myUserId(), transport);
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Received the backup settings label from " + transport + ": " + label);
-            }
-            return label;
-        } catch (RemoteException e) {
+            return mBackupManager.getDataManagementLabelForUser(
+                    UserHandle.myUserId(), transport);
+        } catch (RemoteException | SecurityException e) {
             Log.e(TAG, "Error getting data management label for " + transport, e);
         }
         return null;
@@ -103,12 +148,8 @@ class TransportHelper {
 
     private String getSummaryFromBackupTransport(String transport) {
         try {
-            String summary = mBackupManager.getDestinationString(transport);
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Received the backup settings summary from " + transport + ": " + summary);
-            }
-            return summary;
-        } catch (RemoteException e) {
+            return mBackupManager.getDestinationString(transport);
+        } catch (RemoteException | SecurityException e) {
             Log.e(TAG, "Error getting data management summary", e);
         }
         return null;
