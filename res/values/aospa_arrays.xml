@@ -168,4 +168,18 @@
     </string-array>
 
 
+    <string-array name="edge_long_swipe_entries" translatable="false">
+        <item>@string/edge_long_swipe_off</item>
+        <item>@string/edge_long_swipe_home</item>
+        <item>@string/edge_long_swipe_overview</item>
+        <item>@string/edge_long_swipe_notifications</item>
+        <item>@string/edge_long_swipe_qs</item>
+    </string-array>
+    <string-array name="edge_long_swipe_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
 </resources>

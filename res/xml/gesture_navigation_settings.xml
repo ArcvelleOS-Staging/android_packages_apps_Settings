@@ -104,6 +104,33 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:key="edge_long_swipe"
+        android:title="@string/edge_long_swipe_title">
+
+        <Preference
+            android:key="edge_long_swipe_hint"
+            android:summary="@string/edge_long_swipe_hint"
+            android:selectable="false"
+            settings:searchable="false" />
+
+        <co.aospa.framework.preference.SecureSettingListPreference
+            android:key="edge_long_swipe_left"
+            android:title="@string/left_edge"
+            android:dialogTitle="@string/left_edge"
+            android:entries="@array/edge_long_swipe_entries"
+            android:entryValues="@array/edge_long_swipe_values"
+            android:defaultValue="0" />
+
+        <co.aospa.framework.preference.SecureSettingListPreference
+            android:key="edge_long_swipe_right"
+            android:title="@string/right_edge"
+            android:dialogTitle="@string/right_edge"
+            android:entries="@array/edge_long_swipe_entries"
+            android:entryValues="@array/edge_long_swipe_values"
+            android:defaultValue="0" />
+    </PreferenceCategory>
+
     <com.android.settingslib.widget.FooterPreference
         android:key="gesture_navigation_settings_footer"
         android:title="@string/back_sensitivity_dialog_message"
