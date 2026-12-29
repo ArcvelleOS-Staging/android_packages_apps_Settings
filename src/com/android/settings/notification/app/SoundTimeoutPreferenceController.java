@@ -75,14 +75,19 @@ public class SoundTimeoutPreferenceController extends NotificationPreferenceCont
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        if (mAppRow != null) {
-            final String value = (String) newValue;
-            mAppRow.soundTimeout = Long.parseLong(value);
-            mBackend.setNotificationSoundTimeout(mAppRow.pkg, mAppRow.uid, mAppRow.soundTimeout);
-            RestrictedListPreference pref = (RestrictedListPreference) preference;
-            pref.setValue(value);
-            updateSummary(pref, value);
+        if (mAppRow == null || mAdmin != null || !(newValue instanceof String value)) {
+            return false;
         }
+        RestrictedListPreference pref = (RestrictedListPreference) preference;
+        if (pref.findIndexOfValue(value) < 0) {
+            return false;
+        }
+        final long timeout = Long.parseLong(value);
+        if (!mBackend.setNotificationSoundTimeout(mAppRow.pkg, mAppRow.uid, timeout)) {
+            return false;
+        }
+        mAppRow.soundTimeout = timeout;
+        updateSummary(pref, value);
         return true;
     }
 
