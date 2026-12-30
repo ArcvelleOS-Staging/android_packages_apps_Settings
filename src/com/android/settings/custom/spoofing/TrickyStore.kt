@@ -156,7 +156,10 @@ class TrickyStore : SettingsPreferenceFragment() {
 
         findPreference<Preference>("ts_import_keybox")?.summary =
             when {
-                rkpController?.hasGeneratedKeybox == true -> getString(R.string.ts_rkp_keybox_stored)
+                rkpController?.hasGeneratedKeybox == true -> getString(
+                    if (rkpController?.isRkpActive == true) R.string.ts_rkp_keybox_stored
+                    else R.string.ts_rkp_keybox_stored_inactive
+                )
                 keyboxExists -> getString(R.string.ts_keybox_installed)
                 else -> getString(R.string.ts_no_keybox)
             }

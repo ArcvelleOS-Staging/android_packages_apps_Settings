@@ -42,6 +42,9 @@ internal class DuckRkpPreferenceController(
     val hasGeneratedKeybox: Boolean
         get() = hasKeybox && state?.getBoolean("imported") == false
 
+    val isRkpActive: Boolean
+        get() = state?.getBoolean("active") == true
+
     fun start() {
         diagnostics?.isVisible = false
         conflicts?.isVisible = false
@@ -250,6 +253,10 @@ internal class DuckRkpPreferenceController(
         return buildList {
             add(source)
             add(validation)
+            if (keySource == "generated" && !current.getBoolean("active")
+                    && !current.getBoolean("imported")) {
+                add(fragment.getString(R.string.ts_rkp_chain_inactive))
+            }
             add(revocation)
             val checkedAt = current.getLong("revocation_checked_at")
             if (checkedAt > 0) add(fragment.getString(
