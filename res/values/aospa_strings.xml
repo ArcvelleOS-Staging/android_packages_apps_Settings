@@ -358,6 +358,8 @@
     <string name="pif_select_channel">Select channel</string>
     <string name="pif_channel_latest_release">Latest release</string>
     <string name="pif_channel_canary_release">Canary release</string>
+    <string name="pif_not_a_config">File is not a valid PIF configuration</string>
+    <string name="pif_invalid_fingerprint">Invalid FINGERPRINT format</string>
     <string name="tricky_store_title">TrickyStore</string>
     <string name="tricky_store_summary">Manage keybox and target apps for attestation for strong integrity</string>
     <string name="ts_keybox_management">Keybox management</string>

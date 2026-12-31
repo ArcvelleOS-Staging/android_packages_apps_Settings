@@ -63,7 +63,12 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                                 .toString()
                             val normalized = normalizePifPayload(content)
                             val parsed = JSONObject(normalized)
-                            require(parsed.length() > 0) { "Config contains no usable fields" }
+                            require(parsed.length() > 0) { getString(R.string.pif_not_a_config) }
+                            val fp = parsed.optString("FINGERPRINT", "")
+                            require(fp.isNotEmpty()) { getString(R.string.pif_not_a_config) }
+                            require(FINGERPRINT_REGEX.matches(fp.trim())) {
+                                getString(R.string.pif_invalid_fingerprint)
+                            }
                             check(
                                 Settings.Secure.putString(
                                     context.contentResolver,
@@ -372,6 +377,9 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private const val MAX_QPR = 4
         private const val MAX_IMPORT_BYTES = 64 * 1024
 
+        private val FINGERPRINT_REGEX =
+            Regex("""[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+""")
+
         private val DEVICE_MODEL_MAP = mapOf(
             "oriole" to "Pixel 6",
             "raven" to "Pixel 6 Pro",
@@ -421,6 +429,106 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private fun initialSdkIntFor(device: String): String =
             (DEVICE_INITIAL_SDK[device] ?: 32).toString()
 
+        private fun stripLeadingJsonComments(content: String): String {
+            var s = content
+            while (s.isNotEmpty()) {
+                s = when {
+                    s.startsWith("//") -> {
+                        val nl = s.indexOf('\n')
+                        if (nl < 0) "" else s.substring(nl + 1).trim()
+                    }
+                    s.startsWith("/*") -> {
+                        val end = s.indexOf("*/", startIndex = 2)
+                        if (end < 0) return s else s.substring(end + 2).trim()
+                    }
+                    else -> return s
+                }
+            }
+            return s
+        }
+
+        private fun stripJsonCommentsAndTrailingCommas(raw: String): String {
+            val noComments = StringBuilder(raw.length)
+            var inString = false
+            var escaped = false
+            var i = 0
+            while (i < raw.length) {
+                val c = raw[i]
+                if (inString) {
+                    noComments.append(c)
+                    if (escaped) {
+                        escaped = false
+                    } else if (c == '\\') {
+                        escaped = true
+                    } else if (c == '"') {
+                        inString = false
+                    }
+                    i++
+                    continue
+                }
+                if (c == '"') {
+                    inString = true
+                    noComments.append(c)
+                    i++
+                    continue
+                }
+                if (c == '/' && i + 1 < raw.length && raw[i + 1] == '/') {
+                    while (i < raw.length && raw[i] != '\n') i++
+                    continue
+                }
+                if (c == '/' && i + 1 < raw.length && raw[i + 1] == '*') {
+                    val end = raw.indexOf("*/", i + 2)
+                    i = if (end < 0) raw.length else end + 2
+                    continue
+                }
+                noComments.append(c)
+                i++
+            }
+            val cleaned = noComments.toString()
+            val out = StringBuilder(cleaned.length)
+            inString = false
+            escaped = false
+            for (j in cleaned.indices) {
+                val c = cleaned[j]
+                if (inString) {
+                    out.append(c)
+                    if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') inString = false
+                } else if (c == '"') {
+                    inString = true
+                    out.append(c)
+                } else if (c == ',') {
+                    var k = j + 1
+                    while (k < cleaned.length && cleaned[k].isWhitespace()) k++
+                    if (k < cleaned.length && (cleaned[k] == '}' || cleaned[k] == ']')) continue
+                    out.append(c)
+                } else {
+                    out.append(c)
+                }
+            }
+            return out.toString()
+        }
+
+        private fun stripPropValue(rawValue: String): String {
+            var value = rawValue.substringBefore('#')
+            for (i in 0 until value.length - 1) {
+                if (value[i] == '/' && value[i + 1] == '/' &&
+                    (i == 0 || value[i - 1].isWhitespace())
+                ) {
+                    value = value.substring(0, i)
+                    break
+                }
+            }
+            value = value.trim()
+            if (value.length >= 2) {
+                val first = value.first()
+                val last = value.last()
+                if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                    value = value.substring(1, value.length - 1)
+                }
+            }
+            return value
+        }
+
         /**
          * Reads the config from a JSON string (stored in Settings.Secure).
          * Also handles legacy prop-format strings in case an old value is present.
@@ -429,15 +537,21 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             return try {
                 val result = mutableMapOf<String, String>()
                 val trimmed = content.removePrefix("\uFEFF").trim()
-                if (trimmed.startsWith("{")) {
-                    val json = JSONObject(trimmed)
+                val jsonCandidate = stripLeadingJsonComments(trimmed)
+                if (jsonCandidate.startsWith("{")) {
+                    val json = JSONObject(stripJsonCommentsAndTrailingCommas(jsonCandidate))
                     json.keys().forEach { key -> result[key] = json.optString(key, "") }
                 } else {
                     trimmed.lines().forEach { line ->
-                        val l = line.trim()
+                        var l = line.trim()
                         if (l.isNotEmpty() && !l.startsWith("#") && !l.startsWith("//")) {
+                            if (l.startsWith("export ")) l = l.removePrefix("export ").trim()
                             val eq = l.indexOf('=')
-                            if (eq > 0) result[l.substring(0, eq).trim()] = l.substring(eq + 1).trim()
+                            if (eq > 0) {
+                                val key = l.substring(0, eq).trim()
+                                val value = stripPropValue(l.substring(eq + 1).trim())
+                                if (key.isNotEmpty() && value.isNotEmpty()) result[key] = value
+                            }
                         }
                     }
                 }
@@ -449,22 +563,26 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         }
 
         /**
-         * Normalises an imported PIF payload (JSON or prop-format) to a JSON string
-         * suitable for storage in Settings.Secure.
+         * Normalises an imported PIF payload (JSON, JSONC, or prop-format) to a strict JSON
+         * string suitable for storage in Settings.Secure.
          */
         private fun normalizePifPayload(raw: String): String {
             val trimmed = raw.removePrefix("\uFEFF").trim()
             if (trimmed.isEmpty()) return "{}"
-            if (trimmed.startsWith("{")) return trimmed
+            val jsonCandidate = stripLeadingJsonComments(trimmed)
+            if (jsonCandidate.startsWith("{")) {
+                return JSONObject(stripJsonCommentsAndTrailingCommas(jsonCandidate)).toString(2)
+            }
             val json = JSONObject()
             trimmed.lines().forEach { line ->
-                val stripped = line.trim()
+                var stripped = line.trim()
                 if (stripped.isEmpty() || stripped.startsWith("#") || stripped.startsWith("//")) return@forEach
+                if (stripped.startsWith("export ")) stripped = stripped.removePrefix("export ").trim()
                 val eq = stripped.indexOf('=')
                 if (eq > 0) {
                     val key = stripped.substring(0, eq).trim()
-                    val value = stripped.substring(eq + 1).trim().substringBefore('#').trim()
-                    if (key.isNotEmpty()) json.put(key, value)
+                    val value = stripPropValue(stripped.substring(eq + 1).trim())
+                    if (key.isNotEmpty() && value.isNotEmpty()) json.put(key, value)
                 }
             }
             return json.toString(2)
