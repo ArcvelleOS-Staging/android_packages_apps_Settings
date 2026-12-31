@@ -23,6 +23,8 @@ import com.android.settings.core.TogglePreferenceController;
 
 public class BatteryInfoNotificationPreferenceController extends TogglePreferenceController {
 
+    private static final String SHOW_DETAILS = "battery_info_notification_details";
+
     public BatteryInfoNotificationPreferenceController(Context context, String key) {
         super(context, key);
     }
@@ -34,6 +36,9 @@ public class BatteryInfoNotificationPreferenceController extends TogglePreferenc
 
     @Override
     public boolean isChecked() {
+        if (SHOW_DETAILS.equals(getPreferenceKey())) {
+            return Settings.Secure.getInt(mContext.getContentResolver(), SHOW_DETAILS, 0) == 1;
+        }
         return Settings.System.getInt(
                 mContext.getContentResolver(),
                 Settings.System.BATTERY_INFO_NOTIFICATION, 0) == 1;
@@ -41,6 +46,10 @@ public class BatteryInfoNotificationPreferenceController extends TogglePreferenc
 
     @Override
     public boolean setChecked(boolean isChecked) {
+        if (SHOW_DETAILS.equals(getPreferenceKey())) {
+            return Settings.Secure.putInt(
+                    mContext.getContentResolver(), SHOW_DETAILS, isChecked ? 1 : 0);
+        }
         return Settings.System.putInt(
                 mContext.getContentResolver(),
                 Settings.System.BATTERY_INFO_NOTIFICATION, isChecked ? 1 : 0);

@@ -7,9 +7,9 @@
     <string name="battery_stats_screen_on">Screen on</string>
     <string name="battery_stats_screen_off">Screen off</string>
     <string name="battery_stats_duration">Duration</string>
-    <string name="battery_stats_battery_drained">Battery drained</string>
-    <string name="battery_stats_active_drain">Active drain</string>
-    <string name="battery_stats_idle_drain">Idle drain</string>
+    <string name="battery_stats_battery_drained">Cumulative battery use</string>
+    <string name="battery_stats_active_drain">Average active drain</string>
+    <string name="battery_stats_idle_drain">Average idle drain</string>
     <string name="battery_stats_deep_sleep">Deep sleep</string>
     <string name="battery_stats_awake">Awake</string>
     <string name="battery_stats_components_estimated_power">Power use by component</string>
@@ -38,19 +38,15 @@
     <string name="battery_stats_wakeup_reasons">Wakeup reasons</string>
     <string name="battery_stats_wakelock_summary"><xliff:g id="duration" example="3 min 2 sec">%1$s</xliff:g> hold, <xliff:g id="count" example="42">%2$d</xliff:g> acquires</string>
     <string name="battery_stats_alarm_wakeups"><xliff:g id="count" example="17">%1$d</xliff:g> wakeups</string>
-    <string name="battery_stats_tap_expand">Show details</string>
-    <string name="battery_stats_tap_collapse">Hide details</string>
-    <string name="battery_stats_header_summary"><xliff:g id="total">%1$s</xliff:g> · <xliff:g id="hint">%2$s</xliff:g></string>
     <string name="battery_stats_components_total"><xliff:g id="mah">%1$.1f</xliff:g> mAh total</string>
     <string name="battery_stats_kernel_total"><xliff:g id="count">%1$d</xliff:g> wakeups, <xliff:g id="time">%2$s</xliff:g></string>
-    <string name="battery_stats_wakelocks_total"><xliff:g id="count">%1$d</xliff:g> wakelocks, <xliff:g id="time">%2$s</xliff:g> held</string>
+    <string name="battery_stats_wakelocks_total"><xliff:g id="count">%1$d</xliff:g> wake locks, <xliff:g id="time">%2$s</xliff:g> held</string>
     <string name="battery_stats_alarms_total"><xliff:g id="count">%1$d</xliff:g> alarms, <xliff:g id="wakeups">%2$d</xliff:g> wakeups</string>
     <string name="battery_stats_reasons_total"><xliff:g id="count">%1$d</xliff:g> reasons, <xliff:g id="wakeups">%2$d</xliff:g> wakeups</string>
     <string name="battery_stats_raw_total"><xliff:g id="mah">%1$d</xliff:g> mAh est. capacity</string>
-    <string name="battery_stats_reset">Reset stats</string>
+    <string name="battery_stats_reset">Reset statistics</string>
     <string name="battery_stats_reset_confirm">Save a summary of this session and clear battery and wakeup statistics for the whole device? This replaces the previous summary.</string>
     <string name="battery_stats_prev_session">Previous session</string>
-    <string name="battery_stats_prev_session_none">A summary is saved when you reset statistics</string>
     <string name="battery_stats_prev_screen_on">Screen on</string>
     <string name="battery_stats_prev_screen_off">Screen off</string>
     <string name="battery_stats_prev_recorded_at">Recorded at</string>
@@ -58,10 +54,12 @@
     <string name="battery_stats_drain_pct_mah"><xliff:g id="pct" example="32">%1$d</xliff:g>%% (<xliff:g id="mah" example="1420">%2$d</xliff:g> mAh)</string>
 
     <string name="battery_info_notif_setting_title">Live battery notification</string>
-    <string name="battery_info_notif_setting_summary">Show current, power and temperature in your notifications</string>
+    <string name="battery_info_notif_setting_summary">Show battery level, power and temperature</string>
+    <string name="battery_info_notif_details_title">Show detailed notification</string>
+    <string name="battery_info_notif_details_summary">Include current, time estimates and session statistics when available</string>
 
 
-    <string name="monitor_session">Since last charge</string>
+    <string name="monitor_session">Current session</string>
     <string name="monitor_time_on_battery">%1$s on battery</string>
     <string name="monitor_refresh">Refresh statistics</string>
     <string name="monitor_reset_error">Couldn’t reset battery statistics</string>
@@ -70,9 +68,16 @@
     <string name="monitor_charging">Charging</string>
     <string name="monitor_plugged">Plugged in</string>
     <string name="monitor_discharging">On battery</string>
-    <string name="monitor_screen_ratio">%1$s of battery time with the screen on</string>
+    <string name="monitor_screen_ratio">Current session · %1$s screen on</string>
     <string name="monitor_details">Power and wakeups</string>
     <string name="monitor_watts">%1$.1f W</string>
     <string name="monitor_temp">%1$.1f °C</string>
-    <string name="monitor_footer">Readings refresh every 30 seconds while this page is open. Power use is estimated. Wakeup lists show up to 25 entries each.</string>
+    <string name="monitor_footer" formatted="false">Battery use can exceed 100% across partial charges. Power is estimated at the battery and may differ from charger output. Session totals refresh every 30 seconds. Wakeup totals cover up to 25 entries per list.</string>
+    <string name="monitor_power_label">Battery power</string>
+    <string name="monitor_temperature_label">Temperature</string>
+    <string name="monitor_paused">Charging paused</string>
+    <string name="monitor_connected_drain">Plugged in, discharging</string>
+    <string name="monitor_missing_level">Battery level unavailable</string>
+    <string name="monitor_screen_summary">%1$s · %2$s used</string>
+    <string name="monitor_session_split">Screen on %1$s · Screen off %2$s</string>
 </resources>

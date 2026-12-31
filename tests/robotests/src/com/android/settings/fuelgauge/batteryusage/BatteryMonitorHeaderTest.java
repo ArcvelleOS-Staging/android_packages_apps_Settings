@@ -21,7 +21,9 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.os.BatteryManager;
 import android.os.Looper;
+import android.widget.LinearLayout;
 import android.util.TypedValue;
 import android.widget.TextView;
 
@@ -39,6 +41,7 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public final class BatteryMonitorHeaderTest {
 
+    private LinearLayout mTiles;
     private TextView mState;
     private TextView mLevel;
 
@@ -67,12 +70,54 @@ public final class BatteryMonitorHeaderTest {
         assertThat(mLevel.getLayout().getLineRight(0)).isEqualTo((float) mLevel.getWidth());
     }
 
+    @Test
+    public void narrowPane_stacksReadings() {
+        RuntimeEnvironment.setQualifiers("+w320dp");
+        RuntimeEnvironment.setFontScale(2f);
+        showHeader();
+        assertThat(mTiles.getOrientation()).isEqualTo(LinearLayout.VERTICAL);
+        assertThat(mTiles.getChildAt(0).getWidth()).isGreaterThan(0);
+        assertThat(mTiles.getChildAt(1).getTop()).isAtLeast(mTiles.getChildAt(0).getBottom());
+    }
+
+    @Test
+    public void regularPane_keepsReadingsSideBySide() {
+        RuntimeEnvironment.setQualifiers("+w360dp");
+        showHeader();
+        assertThat(mTiles.getOrientation()).isEqualTo(LinearLayout.HORIZONTAL);
+        assertThat(mTiles.getChildAt(0).getWidth()).isGreaterThan(0);
+        assertThat(mTiles.getChildAt(1).getWidth()).isGreaterThan(0);
+        assertThat(mTiles.getChildAt(0).getTop()).isEqualTo(mTiles.getChildAt(1).getTop());
+    }
+
+    @Test
+    public void batteryReading_rejectsInvalidScaleAndUnavailableCurrent() {
+        assertThat(DetailedBatteryStats.readPercent(3, 4)).isEqualTo(75);
+        assertThat(DetailedBatteryStats.readPercent(0, 100)).isEqualTo(0);
+        assertThat(DetailedBatteryStats.readPercent(1, 0)).isEqualTo(-1);
+        assertThat(DetailedBatteryStats.readPercent(101, 100)).isEqualTo(-1);
+        assertThat(DetailedBatteryStats.batteryWatts(Long.MIN_VALUE, 4000)).isNaN();
+        assertThat(DetailedBatteryStats.batteryWatts(500000, 0)).isNaN();
+        assertThat(DetailedBatteryStats.batteryWatts(-500000, 4000)).isEqualTo(2d);
+    }
+
+    @Test
+    public void pluggedDoesNotAlwaysMeanCharging() {
+        assertThat(DetailedBatteryStats.statusLabel(BatteryManager.BATTERY_STATUS_NOT_CHARGING, 1))
+                .isEqualTo(R.string.monitor_paused);
+        assertThat(DetailedBatteryStats.statusLabel(BatteryManager.BATTERY_STATUS_DISCHARGING, 1))
+                .isEqualTo(R.string.monitor_connected_drain);
+        assertThat(DetailedBatteryStats.statusLabel(BatteryManager.BATTERY_STATUS_FULL, 0))
+                .isEqualTo(R.string.monitor_discharging);
+    }
+
     /** Lays the header out empty, then fills it in, as DetailedBatteryStats does. */
     private void showHeader() {
         final Activity activity = Robolectric.setupActivity(Activity.class);
         activity.setContentView(R.layout.battery_monitor_header);
         shadowOf(Looper.getMainLooper()).idle();
 
+        mTiles = activity.findViewById(R.id.monitor_tiles);
         mState = activity.findViewById(R.id.monitor_state);
         mLevel = activity.findViewById(R.id.monitor_level);
         mState.setText(R.string.monitor_discharging);
@@ -83,7 +128,7 @@ public final class BatteryMonitorHeaderTest {
     private void assertLevelIsFullyVisible() {
         assertThat(mLevel.getHeight()).isAtLeast(mLevel.getLayout().getHeight());
         assertThat(mLevel.getTextSize()).isWithin(1f).of(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, 56, mLevel.getResources().getDisplayMetrics()));
+                TypedValue.COMPLEX_UNIT_SP, 40, mLevel.getResources().getDisplayMetrics()));
         assertThat(mLevel.getLineCount()).isEqualTo(1);
     }
 }

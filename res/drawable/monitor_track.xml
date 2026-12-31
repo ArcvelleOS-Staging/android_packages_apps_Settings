@@ -3,8 +3,8 @@
         <shape android:shape="rectangle"><corners android:radius="10dp" /><solid android:color="@color/monitor_surface_container_highest" /></shape>
     </item>
     <item android:id="@android:id/progress">
-        <scale android:scaleWidth="100%" android:scaleGravity="start">
-            <shape android:shape="rectangle"><corners android:radius="10dp" /><solid android:color="@color/monitor_primary" /></shape>
+        <scale android:scaleWidth="100%" android:scaleGravity="left">
+            <shape android:shape="rectangle"><corners android:radius="10dp" /><solid android:color="@color/monitor_secondary" /></shape>
         </scale>
     </item>
 </layer-list>

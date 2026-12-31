@@ -8,82 +8,178 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:background="@drawable/monitor_primary_container"
-        android:padding="24dp">
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="9dp">
 
-        <TextView
-            android:id="@+id/monitor_state"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textAlignment="viewStart"
-            android:fontFamily="sans-serif-medium"
-            android:textColor="@color/monitor_on_primary_container" />
+            android:orientation="vertical"
+            android:screenReaderFocusable="true">
 
-        <TextView
-            android:id="@+id/monitor_level"
+            <TextView
+                android:id="@+id/monitor_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/monitor_collecting"
+                android:textAlignment="viewStart"
+                android:textColor="@color/monitor_on_primary_container"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/monitor_level"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:textAlignment="viewStart"
+                android:textColor="@color/monitor_on_primary_container"
+                android:textSize="40sp" />
+
+            <TextView
+                android:id="@+id/monitor_missing_level"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/monitor_missing_level"
+                android:textColor="@color/monitor_on_primary_container"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/monitor_level_track"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                android:indeterminate="false"
+                android:max="100"
+                android:mirrorForRtl="true"
+                android:progressDrawable="@drawable/monitor_level_track"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <com.android.settings.fuelgauge.batteryusage.BatteryMonitorTiles
+            android:id="@+id/monitor_tiles"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="56sp"
-            android:textAlignment="viewStart"
-            android:fontFamily="sans-serif-medium"
-            android:textColor="@color/monitor_on_primary_container" />
+            android:layout_marginTop="6dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/monitor_power"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textAlignment="viewStart"
-            android:textColor="@color/monitor_on_primary_container" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="4dp"
+                android:paddingVertical="3dp"
+                android:screenReaderFocusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/monitor_power_label"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/monitor_on_primary_container"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/monitor_power"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/monitor_on_primary_container"
+                    android:textSize="19sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="4dp"
+                android:paddingVertical="3dp"
+                android:screenReaderFocusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/monitor_temperature_label"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/monitor_on_primary_container"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/monitor_temperature"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/monitor_on_primary_container"
+                    android:textSize="19sp" />
+            </LinearLayout>
+        </com.android.settings.fuelgauge.batteryusage.BatteryMonitorTiles>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/monitor_session_container"
         android:orientation="vertical"
-        android:background="@drawable/monitor_secondary_container"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="18dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/monitor_session"
-            android:textSize="14sp"
-            android:textAlignment="viewStart"
-            android:textColor="@color/monitor_on_secondary_container" />
-
-        <TextView
-            android:id="@+id/monitor_runtime"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/monitor_collecting"
-            android:textSize="22sp"
-            android:textAlignment="viewStart"
-            android:fontFamily="sans-serif-medium"
-            android:textColor="@color/monitor_on_secondary_container" />
-
-        <ProgressBar
-            android:id="@+id/monitor_track"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="14dp"
-            android:layout_marginVertical="12dp"
-            android:indeterminate="false"
-            android:importantForAccessibility="no"
-            android:progressDrawable="@drawable/monitor_track"
-            android:visibility="gone" />
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:screenReaderFocusable="true">
 
         <TextView
             android:id="@+id/monitor_ratio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="14sp"
+            android:text="@string/monitor_session"
             android:textAlignment="viewStart"
-            android:textColor="@color/monitor_on_secondary_container" />
+            android:textColor="@color/monitor_on_surface_variant"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/monitor_runtime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/monitor_collecting"
+            android:textAlignment="viewStart"
+            android:textColor="@color/monitor_on_surface"
+            android:textSize="18sp" />
+
+        <ProgressBar
+            android:id="@+id/monitor_track"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginVertical="8dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="false"
+            android:mirrorForRtl="true"
+            android:progressDrawable="@drawable/monitor_track"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/monitor_split"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textAlignment="viewStart"
+            android:textColor="@color/monitor_on_surface"
+            android:textSize="14sp"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
