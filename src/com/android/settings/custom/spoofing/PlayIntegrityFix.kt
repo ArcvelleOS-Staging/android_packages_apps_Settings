@@ -449,8 +449,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             "shiba" to 34, "husky" to 34, "akita" to 34,
             "tokay" to 34, "caiman" to 34, "komodo" to 34, "comet" to 34,
             "tegu" to 35,
-            "stallion" to 35,
-            "frankel" to 36, "blazer" to 36, "mustang" to 36, "rango" to 36,
+                        "frankel" to 36, "blazer" to 36, "mustang" to 36, "rango" to 36, "stallion" to 36,
             "cubs" to 37, "grizzly" to 37, "kodiak" to 37, "yogi" to 37, "formosan" to 37,
             "galago" to 38, "sasquatch" to 38, "silverback" to 38, "capuchin" to 38,
         )
@@ -627,17 +626,22 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             val fields = readConfigData(raw)
             val fingerprint = fields["FINGERPRINT"].orEmpty()
             val parts = Regex(
-                """google/(${device}_beta)/($device):(CANARY|[0-9]+)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+):user/release-keys"""
+                """google/(${device}_beta)/($device):(CANARY|DEV|[0-9]+(?:\.[0-9]+)?)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+):user/release-keys"""
             ).matchEntire(fingerprint) ?: error("Invalid Pixel fingerprint")
-            val model = fields["MODEL"].orEmpty()
-            require(model == DEVICE_MODEL_MAP[device]) { "Unexpected Pixel model" }
-            require(fields["MANUFACTURER"] == "Google") { "Invalid manufacturer" }
+            val model = fields["MODEL"].orEmpty().ifEmpty { DEVICE_MODEL_MAP[device] ?: device }
+            require(fields["MANUFACTURER"].equals("Google", ignoreCase = true)) { "Invalid manufacturer" }
             val patch = fields["SECURITY_PATCH"].orEmpty()
             LocalDate.parse(patch)
-            val initialSdk = fields["DEVICE_INITIAL_SDK_INT"]?.toIntOrNull()
-            require(initialSdk != null && initialSdk in 21..100) { "Invalid initial SDK" }
+            val configuredSdk = fields["DEVICE_INITIAL_SDK_INT"]?.toIntOrNull()
+            require(configuredSdk != null && configuredSdk in 21..100) { "Invalid initial SDK" }
+            val initialSdk = if (device in DEVICE_INITIAL_SDK) initialSdkIntFor(device) else configuredSdk.toString()
             val id = parts.groupValues[4]
             val release = parts.groupValues[3]
+            val resolvedRelease = if (release.all { it.isDigit() || it == '.' }) {
+                release
+            } else {
+                releaseForBuildId(id)
+            }
             val json = JSONObject().apply {
                 put("TYPE", "user")
                 put("TAGS", "release-keys")
@@ -648,15 +652,15 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 put("MANUFACTURER", "Google")
                 put("MODEL", model)
                 put("PRODUCT", parts.groupValues[1])
-                put("RELEASE", if (release == "CANARY") releaseForBuildId(id) else release)
+                put("RELEASE", resolvedRelease)
                 put("SECURITY_PATCH", patch)
-                put("DEVICE_INITIAL_SDK_INT", initialSdk.toString())
+                put("DEVICE_INITIAL_SDK_INT", initialSdk)
                 put("DEBUG", false)
             }
             return PifFetchResult.Success(model, json)
         }
 
-        private fun fetchAutomaticPif(): PifFetchResult {
+(): PifFetchResult {
             // JerryManager uses this feed and retries downloads, not integrity verdicts.
             val sources = listOf(
                 "https://raw.githubusercontent.com/KOWX712/PlayIntegrityFix/bot/device_prop",
@@ -835,9 +839,10 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private fun releaseForBuildId(buildId: String?): String {
             val id = buildId.orEmpty()
             return when {
-                listOf("AP2", "AP1", "UP1", "UD1", "UQ1").any { id.startsWith(it) } -> "14"
-                listOf("AP3", "AP4", "BP1", "BP2", "VP1").any { id.startsWith(it) } -> "15"
-                listOf("CP1", "CP2", "CP3", "WP1", "WP2").any { id.startsWith(it) } -> "16"
+                listOf("AP1", "AP2", "UP1", "UD1", "UQ1").any { id.startsWith(it) } -> "14"
+                listOf("AP3", "AP4", "BP1", "VP1").any { id.startsWith(it) } -> "15"
+                listOf("BP2", "BP3", "BP4", "WP1", "WP2").any { id.startsWith(it) } -> "16"
+                listOf("DP1", "DP2", "DP3", "DP4").any { id.startsWith(it) } -> "18"
                 else -> "17"
             }
         }
@@ -856,8 +861,14 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
                 val fpParts = fingerprint.split("/")
                 val buildId = fpParts.getOrNull(3) ?: ""
-                val release = fpParts.getOrNull(2)?.substringAfter(":", "")
-                    .orEmpty().ifEmpty { releaseForBuildId(buildId) }
+                val fpRelease = fpParts.getOrNull(2)?.substringAfter(":", "").orEmpty()
+                val release = if (fpRelease.isNotEmpty()
+                    && fpRelease.all { it.isDigit() || it == '.' }
+                ) {
+                    fpRelease
+                } else {
+                    releaseForBuildId(buildId)
+                }
 
                 val pifJson = JSONObject().apply {
                     put("TYPE", "user")
@@ -880,7 +891,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             }
         }
 
-        private fun fetchAvailableCanaryDevices(): Pair<List<PifDevice>, String?> {
+(): Pair<List<PifDevice>, String?> {
             try {
                 val versions = fetchKnownVersions()
                 if (versions.isEmpty()) return emptyList<PifDevice>() to null
@@ -981,8 +992,9 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 var id: String? = null
                 var incremental: String? = null
                 var canaryId: String? = null
+                var bestRank = -1L
 
-                for (i in buildsArray.length() - 1 downTo 0) {
+                for (i in 0 until buildsArray.length()) {
                     val b = buildsArray.optJSONObject(i) ?: continue
                     val meta = b.optJSONObject("previewMetadata") ?: continue
                     if (!meta.optBoolean("canary")) continue
@@ -991,10 +1003,13 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     val bid = b.optString("buildId")
                     if (rc.isEmpty() || bid.isEmpty()) continue
 
-                    id = rc
-                    incremental = bid
-                    canaryId = meta.optString("id").takeIf { it.contains("canary-") }
-                    break
+                    val rank = bid.toLongOrNull() ?: 0L
+                    if (bestRank < 0L || rank > bestRank) {
+                        bestRank = rank
+                        id = rc
+                        incremental = bid
+                        canaryId = meta.optString("id").takeIf { it.contains("canary-") }
+                    }
                 }
 
                 if (id == null || incremental == null) {
@@ -1011,7 +1026,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 } ?: return PifFetchResult.Error("Failed to derive canary month id")
 
                 val securityPatch = try {
-                    val bulletinHtml = URL(PIXEL_BULLETIN_URL).readText(StandardCharsets.UTF_8)
+                    val bulletinHtml = readUrl(PIXEL_BULLETIN_URL)
                     Regex("""<td>($canaryMonth-\d{2})</td>""").find(bulletinHtml)?.groupValues?.get(1)
                         ?: "$canaryMonth-05"
                 } catch (e: Exception) {
@@ -1039,6 +1054,5 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             } catch (e: Exception) {
                 return PifFetchResult.Error("Failed: ${e.message}")
             }
-        }
     }
 }
