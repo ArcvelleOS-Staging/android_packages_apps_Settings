@@ -23,9 +23,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.android.settings.testutils.FakeFeatureFactory
 import com.android.settings.wifi.factory.WifiFeatureProvider
 import com.android.settings.wifi.repository.WifiHotspotRepository
+import com.android.settingslib.datastore.KeyedObserver
+import com.android.settingslib.metadata.PreferenceChangeReason
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -100,6 +103,30 @@ class WifiHotspotAutoOffPreferenceTest {
         val captor = argumentCaptor<SoftApConfiguration>()
         verify(mockWifiManager).softApConfiguration = captor.capture()
         assertThat(captor.firstValue.isAutoShutdownEnabled).isFalse()
+    }
+
+    @Test
+    fun setValue_rejectedAndSuccessfulSaves_reportDifferentReasons() {
+        val config = SoftApConfiguration.Builder().setAutoShutdownEnabled(false).build()
+        mockWifiManager.stub {
+            on { softApConfiguration } doReturn config
+            on { setSoftApConfiguration(any()) } doReturn false
+        }
+        val storage = preference.storage(context)
+        val reasons = mutableListOf<Int>()
+        val observer = KeyedObserver<String> { _, reason -> reasons.add(reason) }
+        storage.addObserver(KEY, observer) { it.run() }
+        try {
+            storage.setValue(KEY, String::class.java, "300000")
+            assertThat(storage.getValue(KEY, String::class.java)).isEqualTo("0")
+            mockWifiManager.stub { on { setSoftApConfiguration(any()) } doReturn true }
+            storage.setValue(KEY, String::class.java, "-1")
+            assertThat(reasons)
+                .containsExactly(PreferenceChangeReason.STATE, PreferenceChangeReason.VALUE)
+                .inOrder()
+        } finally {
+            storage.removeObserver(KEY, observer)
+        }
     }
 
     companion object {

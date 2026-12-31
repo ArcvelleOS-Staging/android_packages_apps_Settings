@@ -36,8 +36,6 @@ import com.android.settings.wifi.repository.WifiHotspotRepository;
 public class WifiTetherAutoOffPreferenceController extends BasePreferenceController implements
         Preference.OnPreferenceChangeListener {
 
-    // Enabled with the platform timeout (-1) is different from disabled (0).
-    private static final long NEVER = 0L;
     private final WifiManager mWifiManager;
     @VisibleForTesting
     boolean mNeedShutdownSecondarySap;
@@ -74,12 +72,6 @@ public class WifiTetherAutoOffPreferenceController extends BasePreferenceControl
         }
     }
 
-    private long getAutoOffTimeout() {
-        final SoftApConfiguration softApConfiguration = mWifiManager.getSoftApConfiguration();
-        final boolean settingsOn = softApConfiguration.isAutoShutdownEnabled();
-        return settingsOn ? softApConfiguration.getShutdownTimeoutMillis() : NEVER;
-    }
-
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
         final long timeout;
@@ -93,13 +85,7 @@ public class WifiTetherAutoOffPreferenceController extends BasePreferenceControl
         } catch (NumberFormatException e) {
             return false;
         }
-        final SoftApConfiguration.Builder configBuilder =
-                new SoftApConfiguration.Builder(mWifiManager.getSoftApConfiguration());
-        setShutdownTimeout(configBuilder, timeout);
-        if (mNeedShutdownSecondarySap) {
-            configBuilder.setBridgedModeOpportunisticShutdownEnabled(timeout != NEVER);
-        }
-        if (!mWifiManager.setSoftApConfiguration(configBuilder.build())) {
+        if (!WifiHotspotTimeout.save(mWifiManager, timeout, mNeedShutdownSecondarySap)) {
             return false;
         }
         updateDisplay(timeout);
@@ -108,19 +94,13 @@ public class WifiTetherAutoOffPreferenceController extends BasePreferenceControl
 
     public void updateConfig(SoftApConfiguration.Builder builder) {
         if (builder == null) return;
-        final long timeout = getAutoOffTimeout();
-        setShutdownTimeout(builder, timeout);
-    }
-
-    private void setShutdownTimeout(SoftApConfiguration.Builder builder, long timeout) {
-        builder.setAutoShutdownEnabled(timeout != NEVER);
-        if (timeout != NEVER) {
-            builder.setShutdownTimeoutMillis(timeout);
-        }
+        Long timeout = WifiHotspotTimeout.read(mWifiManager);
+        if (timeout != null) WifiHotspotTimeout.apply(builder, timeout);
     }
 
     public void updateDisplay() {
-        updateDisplay(getAutoOffTimeout());
+        Long timeout = WifiHotspotTimeout.read(mWifiManager);
+        if (timeout != null) updateDisplay(timeout);
     }
 
     private void updateDisplay(long timeout) {

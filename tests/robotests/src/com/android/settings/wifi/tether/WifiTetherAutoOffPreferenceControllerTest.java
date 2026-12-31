@@ -153,6 +153,39 @@ public class WifiTetherAutoOffPreferenceControllerTest {
         assertThat(mController.onPreferenceChange(mListPreference, "-2")).isFalse();
     }
 
+    @Test
+    public void rejectedTimeout_retainsSavedSelectionAndSummary() {
+        mController.updateState(mListPreference);
+        CharSequence previous = mListPreference.getSummary();
+        when(mWifiManager.setSoftApConfiguration(
+                org.mockito.ArgumentMatchers.any(SoftApConfiguration.class))).thenReturn(false);
+
+        assertThat(mController.onPreferenceChange(mListPreference, "300000")).isFalse();
+        assertThat(mListPreference.getValue()).isEqualTo("-1");
+        assertThat(mListPreference.getSummary()).isEqualTo(previous);
+    }
+
+    @Test
+    public void permissionDenied_keepsExistingBuilderTimeout() {
+        when(mWifiManager.getSoftApConfiguration()).thenThrow(new SecurityException());
+        SoftApConfiguration.Builder builder = new SoftApConfiguration.Builder()
+                .setAutoShutdownEnabled(true).setShutdownTimeoutMillis(600000L);
+
+        mController.updateConfig(builder);
+
+        assertThat(builder.build().getShutdownTimeoutMillis()).isEqualTo(600000L);
+        assertThat(mController.onPreferenceChange(mListPreference, "0")).isFalse();
+    }
+
+    @Test
+    public void invalidSoftApConfig_doesNotCrashSettings() {
+        when(mWifiManager.setSoftApConfiguration(
+                org.mockito.ArgumentMatchers.any(SoftApConfiguration.class)))
+                .thenThrow(new IllegalArgumentException());
+
+        assertThat(mController.onPreferenceChange(mListPreference, "0")).isFalse();
+    }
+
     private boolean getAutoOffSetting() {
         ArgumentCaptor<SoftApConfiguration> softApConfigCaptor =
                 ArgumentCaptor.forClass(SoftApConfiguration.class);

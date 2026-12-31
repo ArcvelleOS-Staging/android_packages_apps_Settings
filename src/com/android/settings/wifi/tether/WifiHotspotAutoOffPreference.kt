@@ -18,12 +18,11 @@ package com.android.settings.wifi.tether
 
 import android.Manifest
 import android.content.Context
-import android.net.wifi.SoftApConfiguration
 import androidx.preference.ListPreference
+import androidx.preference.Preference
 import com.android.settings.R
 import com.android.settings.overlay.FeatureFactory.Companion.featureFactory
 import com.android.settings.wifi.utils.wifiManager
-import com.android.settings.wifi.utils.wifiSoftApConfig
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.KeyedDataObservable
 import com.android.settingslib.datastore.Permissions
@@ -32,6 +31,7 @@ import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceChangeReason
 import com.android.settingslib.metadata.PreferenceLifecycleContext
 import com.android.settingslib.metadata.PreferenceLifecycleProvider
+import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceSummaryProvider
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel
@@ -66,12 +66,28 @@ class WifiHotspotAutoOffPreference :
 
     override fun createWidget(context: Context) = ListPreference(context)
 
+    override fun bind(preference: Preference, metadata: PreferenceMetadata) {
+        super.bind(preference, metadata)
+        if (preference !is ListPreference) return
+        // ListPreference accepts the new selection before its data store can reject it.
+        // Rebind from Wi-Fi without issuing a second write during rollback.
+        val saved = WifiHotspotTimeout.read(preference.context.wifiManager)?.toString()
+        if (preference.value == saved) return
+        val persistent = preference.isPersistent
+        try {
+            preference.isPersistent = false
+            preference.value = saved
+        } finally {
+            preference.isPersistent = persistent
+        }
+    }
+
     override fun onResume(context: PreferenceLifecycleContext) {
         context.notifyPreferenceChange(KEY)
     }
 
     override fun getSummary(context: Context): CharSequence? {
-        val timeout = getTimeout(context)
+        val timeout = WifiHotspotTimeout.read(context.wifiManager) ?: return null
         val index = context.resources.getStringArray(values).indexOf(timeout.toString())
         return if (index >= 0) {
             context.resources.getStringArray(valuesDescription)[index]
@@ -116,7 +132,9 @@ class WifiHotspotAutoOffPreference :
         override fun contains(key: String) = key == KEY && context.wifiManager != null
 
         override fun <T : Any> getValue(key: String, valueType: Class<T>) =
-            getTimeout(context).toString() as T?
+            if (key == KEY && valueType == String::class.java) {
+                WifiHotspotTimeout.read(context.wifiManager)?.toString() as T?
+            } else null
 
         override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {
             if (key != KEY || value !is String ||
@@ -124,27 +142,12 @@ class WifiHotspotAutoOffPreference :
             ) return
             val timeout = value.toLongOrNull() ?: return
 
-            context.wifiSoftApConfig?.let { currentConfig ->
-                val newConfig = SoftApConfiguration.Builder(currentConfig).apply {
-                    setAutoShutdownEnabled(timeout != 0L)
-                    if (timeout != 0L) setShutdownTimeoutMillis(timeout)
-                    if (needShutdownSecondarySap) {
-                        setBridgedModeOpportunisticShutdownEnabled(timeout != 0L)
-                    }
-                }.build()
-
-                context.wifiSoftApConfig = newConfig
-            }
-            notifyChange(KEY, PreferenceChangeReason.VALUE)
+            val saved = WifiHotspotTimeout.save(context.wifiManager, timeout, needShutdownSecondarySap)
+            notifyChange(KEY, if (saved) PreferenceChangeReason.VALUE else PreferenceChangeReason.STATE)
         }
     }
 
     companion object {
         const val KEY = "wifi_tether_auto_turn_off"
-
-        private fun getTimeout(context: Context): Long {
-            val config = context.wifiSoftApConfig ?: return 0
-            return if (config.isAutoShutdownEnabled) config.shutdownTimeoutMillis else 0
-        }
     }
 }
