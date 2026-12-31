@@ -6,11 +6,9 @@
 package com.android.settings.custom.spoofing
 
 import android.app.Activity
-import android.app.ActivityManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.UserHandle;
+import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
@@ -78,8 +76,9 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             ) { "Could not save profile" }
                         }
                         if (!isAdded) return@launch
-                            toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
+                        toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
                         refreshStatus()
+                        showWipePlayStoreDialog()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -136,13 +135,13 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         if (exists) {
             val model = activeConfigData["MODEL"] ?: ""
             val fingerprint = activeConfigData["FINGERPRINT"] ?: ""
-            activePref?.title = PIF_CONFIG_NAME
             val vendingDisabled = activeConfigData["spoofVendingBuild"]
                 ?.let { it == "0" || it.equals("false", ignoreCase = true) } == true &&
                 activeConfigData["spoofVendingFinger"]
                     ?.let { it.isNotEmpty() && it != "0" && !it.equals("false", ignoreCase = true) } != true
             val providerSpoofed = activeConfigData["spoofProvider"]
                 ?.let { it == "1" || it.equals("true", ignoreCase = true) } == true
+            activePref?.title = PIF_CONFIG_NAME
             val baseSummary = if (model.isNotEmpty()) {
                 "MODEL: $model" + if (fingerprint.isNotEmpty()) "\nFINGERPRINT: $fingerprint" else ""
             } else {
@@ -193,6 +192,20 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             }
     }
 
+    private fun showWipePlayStoreDialog() {
+        val ctx = context ?: return
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.pif_wipe_play_store_title)
+            .setMessage(R.string.pif_wipe_play_store_message)
+            .setPositiveButton(R.string.pif_wipe_play_store) { _, _ ->
+                runCatching {
+                    ctx.packageManager.clearApplicationUserData("com.android.vending", null)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun showDeleteDialog() {
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.pif_delete_title, PIF_CONFIG_NAME))
@@ -227,12 +240,15 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 if (!isAdded) return@launch
                 when (result) {
                     is PifFetchResult.Success -> {
+                        val existingRaw = Settings.Secure.getStringForUser(
+                            requireContext().contentResolver, PIF_CONFIG_KEY, UserHandle.USER_CURRENT)
                         check(Settings.Secure.putString(requireContext().contentResolver,
-                            PIF_CONFIG_KEY, result.pifData.toString(2))) {
+                            PIF_CONFIG_KEY, mergeFetchedConfig(result.pifData, existingRaw))) {
                             "Could not save profile"
                         }
-                            toast(getString(R.string.pif_auto_applied, result.model))
+                        toast(getString(R.string.pif_auto_applied, result.model))
                         refreshStatus()
+                        showWipePlayStoreDialog()
                     }
                     is PifFetchResult.Error -> toast(getString(R.string.pif_failed, result.message))
                 }
@@ -342,15 +358,18 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 if (!isAdded) return@launch
                 when (result) {
                     is PifFetchResult.Success -> {
+                        val existingRaw = Settings.Secure.getStringForUser(
+                            requireContext().contentResolver, PIF_CONFIG_KEY, UserHandle.USER_CURRENT)
                         check(
                             Settings.Secure.putString(
                                 requireContext().contentResolver,
                                 PIF_CONFIG_KEY,
-                                result.pifData.toString(2)
+                                mergeFetchedConfig(result.pifData, existingRaw)
                             )
                         ) { "Could not save profile" }
-                            toast(getString(R.string.pif_fetched_model, result.model))
+                        toast(getString(R.string.pif_fetched_model, result.model))
                         refreshStatus()
+                        showWipePlayStoreDialog()
                     }
                     is PifFetchResult.Error -> {
                         toast(getString(R.string.pif_failed, result.message))
@@ -387,6 +406,25 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private const val MAX_QPR = 4
         private const val MAX_IMPORT_BYTES = 64 * 1024
 
+        private val FINGERPRINT_REGEX =
+            Regex("""[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+""")
+
+        private val FLAG_KEYS = listOf(
+            "spoofBuild", "spoofProps", "spoofProvider", "spoofSignature",
+            "spoofVendingBuild", "spoofVendingFinger", "spoofVendingSdk",
+            "DEBUG", "verboseLogs"
+        )
+
+        private val DEFAULT_SPOOF_FLAGS = linkedMapOf<String, Any>(
+            "spoofBuild" to true,
+            "spoofProps" to true,
+            "spoofProvider" to false,
+            "spoofSignature" to false,
+            "spoofVendingBuild" to true,
+            "spoofVendingSdk" to 0,
+            "DEBUG" to false
+        )
+
         private val MAINLINE_AUTO_DEVICES = listOf(
             "kodiak", "grizzly", "cubs",
             "mustang", "blazer", "frankel",
@@ -405,9 +443,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             "cheetah", "panther", "lynx",
             "raven", "oriole", "bluejay"
         )
-
-        private val FINGERPRINT_REGEX =
-            Regex("""[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+/[^/:\s]+:[^/:\s]+/[^/:\s]+""")
 
         private val DEVICE_MODEL_MAP = mapOf(
             "oriole" to "Pixel 6",
@@ -449,10 +484,13 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             "shiba" to 34, "husky" to 34, "akita" to 34,
             "tokay" to 34, "caiman" to 34, "komodo" to 34, "comet" to 34,
             "tegu" to 35,
-                        "frankel" to 36, "blazer" to 36, "mustang" to 36, "rango" to 36, "stallion" to 36,
+            "frankel" to 36, "blazer" to 36, "mustang" to 36, "rango" to 36, "stallion" to 36,
             "cubs" to 37, "grizzly" to 37, "kodiak" to 37, "yogi" to 37, "formosan" to 37,
             "galago" to 38, "sasquatch" to 38, "silverback" to 38, "capuchin" to 38,
         )
+
+        private fun initialSdkIntFor(device: String): String =
+            (DEVICE_INITIAL_SDK[device] ?: 32).toString()
 
         private fun sortDevices(devices: Collection<PifDevice>): List<PifDevice> =
             devices.sortedWith(compareBy(
@@ -460,8 +498,24 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 { it.model }
             ))
 
-        private fun initialSdkIntFor(device: String): String =
-            (DEVICE_INITIAL_SDK[device] ?: 32).toString()
+        private fun mergeFetchedConfig(pifData: JSONObject, existingRaw: String?): String {
+            val existing = existingRaw?.takeIf { it.isNotBlank() }?.let { readConfigData(it) }.orEmpty()
+            for (key in FLAG_KEYS) {
+                val value = existing[key]
+                if (!value.isNullOrEmpty() && !pifData.has(key)) {
+                    when {
+                        value.equals("true", ignoreCase = true) -> pifData.put(key, true)
+                        value.equals("false", ignoreCase = true) -> pifData.put(key, false)
+                        value.toIntOrNull() != null -> pifData.put(key, value.toInt())
+                        else -> pifData.put(key, value)
+                    }
+                }
+            }
+            for ((key, value) in DEFAULT_SPOOF_FLAGS) {
+                if (!pifData.has(key)) pifData.put(key, value)
+            }
+            return pifData.toString(2)
+        }
 
         private fun stripLeadingJsonComments(content: String): String {
             var s = content
@@ -655,12 +709,11 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 put("RELEASE", resolvedRelease)
                 put("SECURITY_PATCH", patch)
                 put("DEVICE_INITIAL_SDK_INT", initialSdk)
-                put("DEBUG", false)
             }
             return PifFetchResult.Success(model, json)
         }
 
-(): PifFetchResult {
+        private fun fetchAutomaticPif(): PifFetchResult {
             // JerryManager uses this feed and retries downloads, not integrity verdicts.
             val sources = listOf(
                 "https://raw.githubusercontent.com/KOWX712/PlayIntegrityFix/bot/device_prop",
@@ -702,7 +755,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             return PifFetchResult.Error("Could not fetch a profile. Current configuration kept.")
         }
 
-(url: String, maxBytes: Int): String {
+        private fun fetchPartialUrl(url: String, maxBytes: Int): String {
             val conn = URL(url).openConnection()
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
@@ -732,28 +785,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             data class Error(val message: String) : PifFetchResult()
         }
 
-        private fun fetchOtaDevices(path: String): List<PifDevice>? = try {
-            val otaHtml = URL("$GOOGLE_URL/about/versions/$path/download-ota")
-                .readText(StandardCharsets.UTF_8)
-            val otaList = Regex("""href="(https://dl\.google\.com/[^"]*ota/([^/"]+_beta)[^"]*?)"""")
-                .findAll(otaHtml).map { it.groupValues[1] to it.groupValues[2] }.toList()
-            if (otaList.isEmpty()) null else {
-                val devices = mutableListOf<PifDevice>()
-                val seen = mutableSetOf<String>()
-                for ((otaUrl, product) in otaList) {
-                    val device = product.replace("_beta", "")
-                    if (!seen.add(device)) continue
-                    val model = DEVICE_MODEL_MAP[device] ?: device
-                    devices.add(PifDevice(product, device, model, otaUrl))
-                }
-                devices.ifEmpty { null }
-            }
-        } catch (_: Exception) { null }
-
-        /**
-         * Phase 1: Scrape Google developer site to find all available beta devices,
-         * probing both base and QPR beta OTA pages.
-         */
         private fun readUrl(url: String): String {
             val conn = URL(url).openConnection().apply {
                 connectTimeout = 10000
@@ -883,7 +914,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     put("RELEASE", release)
                     put("SECURITY_PATCH", securityPatch)
                     put("DEVICE_INITIAL_SDK_INT", initialSdkIntFor(pifDevice.device))
-                    put("DEBUG", false)
                 }
                 return PifFetchResult.Success(pifDevice.model, pifJson)
             } catch (e: Exception) {
@@ -891,7 +921,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             }
         }
 
-(): Pair<List<PifDevice>, String?> {
+        private fun fetchAvailableCanaryDevices(): Pair<List<PifDevice>, String?> {
             try {
                 val versions = fetchKnownVersions()
                 if (versions.isEmpty()) return emptyList<PifDevice>() to null
@@ -1047,12 +1077,12 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     put("RELEASE", releaseForBuildId(id))
                     put("SECURITY_PATCH", securityPatch)
                     put("DEVICE_INITIAL_SDK_INT", initialSdkIntFor(pifDevice.device))
-                    put("DEBUG", false)
                 }
 
                 return PifFetchResult.Success(pifDevice.model, pifJson)
             } catch (e: Exception) {
                 return PifFetchResult.Error("Failed: ${e.message}")
             }
+        }
     }
 }

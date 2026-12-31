@@ -361,6 +361,9 @@
     <string name="pif_channel_canary_release">Canary release</string>
     <string name="pif_not_a_config">File is not a valid PIF configuration</string>
     <string name="pif_invalid_fingerprint">Invalid FINGERPRINT format</string>
+    <string name="pif_wipe_play_store_title">Clear Play Store data?</string>
+    <string name="pif_wipe_play_store_message">Play Store caches device fingerprints and Play Integrity verdicts. Clear its app data so the updated profile takes effect right away.</string>
+    <string name="pif_wipe_play_store">Clear data</string>
     <string name="tricky_store_title">TrickyStore</string>
     <string name="tricky_store_summary">Manage keybox and target apps for attestation for strong integrity</string>
     <string name="ts_keybox_management">Keybox management</string>
