@@ -73,8 +73,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             ) { "Could not save profile" }
                         }
                         if (!isAdded) return@launch
-                        killGmsTargets()
-                        toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
+                            toast(getString(R.string.pif_imported_as, PIF_CONFIG_NAME))
                         refreshStatus()
                     } catch (e: CancellationException) {
                         throw e
@@ -133,11 +132,22 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             val model = activeConfigData["MODEL"] ?: ""
             val fingerprint = activeConfigData["FINGERPRINT"] ?: ""
             activePref?.title = PIF_CONFIG_NAME
-            activePref?.summary = if (model.isNotEmpty()) {
+            val vendingDisabled = activeConfigData["spoofVendingBuild"]
+                ?.let { it == "0" || it.equals("false", ignoreCase = true) } == true &&
+                activeConfigData["spoofVendingFinger"]
+                    ?.let { it.isNotEmpty() && it != "0" && !it.equals("false", ignoreCase = true) } != true
+            val providerSpoofed = activeConfigData["spoofProvider"]
+                ?.let { it == "1" || it.equals("true", ignoreCase = true) } == true
+            val baseSummary = if (model.isNotEmpty()) {
                 "MODEL: $model" + if (fingerprint.isNotEmpty()) "\nFINGERPRINT: $fingerprint" else ""
             } else {
                 getString(R.string.pif_config_loaded)
             }
+            val warnings = buildList {
+                if (vendingDisabled) add("spoofVendingBuild=false (Play Store shows real device fingerprint)")
+                if (providerSpoofed) add("spoofProvider=true (blocks TrickyStore Strong Integrity)")
+            }
+            activePref?.summary = if (warnings.isEmpty()) baseSummary else "$baseSummary\n${warnings.joinToString("\n")}"
         } else {
             activePref?.title = getString(R.string.pif_active_config)
             activePref?.summary = getString(R.string.pif_no_config)
@@ -191,7 +201,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             null
                         )
                     ) { "Could not remove profile" }
-                    killGmsTargets()
                     toast(getString(R.string.pif_deleted, PIF_CONFIG_NAME))
                     refreshStatus()
                 } catch (e: Exception) {
@@ -217,8 +226,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                             PIF_CONFIG_KEY, result.pifData.toString(2))) {
                             "Could not save profile"
                         }
-                        killGmsTargets()
-                        toast(getString(R.string.pif_auto_applied, result.model))
+                            toast(getString(R.string.pif_auto_applied, result.model))
                         refreshStatus()
                     }
                     is PifFetchResult.Error -> toast(getString(R.string.pif_failed, result.message))
@@ -326,8 +334,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                                 result.pifData.toString(2)
                             )
                         ) { "Could not save profile" }
-                        killGmsTargets()
-                        toast(getString(R.string.pif_fetched_model, result.model))
+                            toast(getString(R.string.pif_fetched_model, result.model))
                         refreshStatus()
                     }
                     is PifFetchResult.Error -> {
@@ -348,15 +355,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         }
     }
 
-    private fun killGmsTargets() {
-        try {
-            val am = requireContext().getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            am.forceStopPackage(VENDING_PACKAGE)
-            am.forceStopPackage(GMS_PACKAGE)
-            am.forceStopPackage(DROIDGUARD_PACKAGE)
-        } catch (_: Exception) {}
-    }
-
     private fun toast(msg: String) {
         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
     }
@@ -371,9 +369,6 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         private const val FLASH_URL = "https://flash.android.com"
         private const val FLASH_API = "https://content-flashstation-pa.googleapis.com/v1/builds"
         private const val PIXEL_BULLETIN_URL = "https://source.android.com/docs/security/bulletin/pixel"
-        private const val VENDING_PACKAGE = "com.android.vending"
-        private const val GMS_PACKAGE = "com.google.android.gms"
-        private const val DROIDGUARD_PACKAGE = "com.google.android.gms.unstable"
         private const val MAX_QPR = 4
         private const val MAX_IMPORT_BYTES = 64 * 1024
 
