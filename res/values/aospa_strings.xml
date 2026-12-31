@@ -357,6 +357,7 @@
     <string name="pif_footer_body">1. Tap \"Fetch Pixel Beta fingerprint\" and select a device from the available list.\n2. If no devices are found, import a working PIF config from a trusted source. Config files are not provided; you must find one yourself.\n3. Recheck your Play Integrity status.\n\nAlways delete the active configuration before loading a new one. Loading an expired PIF config will cause strong integrity via TrickyStore to fail, even with a valid keybox.</string>
     <string name="pif_select_channel">Select channel</string>
     <string name="pif_channel_latest_release">Latest release</string>
+    <string name="pif_channel_qpr_release">QPR release</string>
     <string name="pif_channel_canary_release">Canary release</string>
     <string name="pif_not_a_config">File is not a valid PIF configuration</string>
     <string name="pif_invalid_fingerprint">Invalid FINGERPRINT format</string>
