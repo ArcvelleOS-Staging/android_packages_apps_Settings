@@ -657,7 +657,7 @@
     <string name="quick_settings_require_unlock_summary">The following quick settings require the device to be unlocked before you can interact with them:\nAirplane, Battery saver, Bluetooth, Cellular, Data saver, Hotspot, Internet, NFC, Rotation lock, and Wi-Fi</string>
 
     <string name="qs_compact_preview_title">Compact Quick Settings</string>
-    <string name="qs_compact_preview_summary">Start with your top tiles in the separate panel. Pull down or tap Show all to expand.</string>
+    <string name="qs_compact_preview_summary">Show the first two rows in the separate panel. Pull down or tap the arrow to see all tiles.</string>
     <!-- Extended back gestures -->
     <string name="edge_long_swipe_title">Long edge swipe</string>
     <string name="edge_long_swipe_hint">Swipe farther from either edge until you see two arrows, then release. A shorter swipe still goes back.</string>

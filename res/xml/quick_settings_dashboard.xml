@@ -25,7 +25,7 @@
             android:key="qs_four_tiles_first"
             android:title="@string/qs_compact_preview_title"
             android:summary="@string/qs_compact_preview_summary"
-            android:defaultValue="true" />
+            android:defaultValue="false" />
 
         <co.aospa.framework.preference.SystemSettingSwitchPreference
             android:key="qs_panel_bounce"
