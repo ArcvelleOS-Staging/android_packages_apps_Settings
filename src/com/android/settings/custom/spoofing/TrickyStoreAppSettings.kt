@@ -23,13 +23,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -38,7 +34,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -57,16 +55,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.internal.logging.nano.MetricsProto
 import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
+import com.android.settings.custom.BalancedActions
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -180,7 +179,6 @@ private data class TrickyAppState(
     val mode: TargetMode,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrickyStoreAppSettingsContent(
     context: android.content.Context,
@@ -301,31 +299,24 @@ private fun TrickyStoreAppSettingsContent(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    BalancedActions(minCellWidth = 96.dp) {
                         FilterChip(
                             selected = showSystemApps,
                             onClick = { showSystemApps = !showSystemApps },
-                            label = { Text(stringResource(R.string.show_system_apps)) },
-                            leadingIcon = if (showSystemApps) {
-                                {
-                                    Icon(
-                                        Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else null,
+                            label = {
+                                Text(
+                                    stringResource(R.string.show_system_apps),
+                                    textAlign = TextAlign.Center,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    if (showSystemApps) Icons.Default.Check else Icons.Default.Apps,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
                         )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
                         FilledTonalButton(
                             onClick = {
                                 filteredApps.forEach { s ->
@@ -337,13 +328,13 @@ private fun TrickyStoreAppSettingsContent(
                                 }
                                 scope.launch(Dispatchers.IO) { saveTargets() }
                             },
-                            modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(24.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 stringResource(R.string.select_all),
                                 style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
                             )
                         }
 
@@ -366,13 +357,13 @@ private fun TrickyStoreAppSettingsContent(
                                     killPackages(activityManager, defaults.keys)
                                 }
                             },
-                            modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(24.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 stringResource(R.string.auto_select),
                                 style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -431,13 +422,11 @@ private fun TrickyStoreAppSettingsContent(
                                 ) {
                                     Column {
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        FlowRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
+                                        BalancedActions(minCellWidth = 84.dp) {
                                             TargetMode.entries.forEach { mode ->
+                                                val isSelected = state.mode == mode
                                                 FilterChip(
-                                                    selected = state.mode == mode,
+                                                    selected = isSelected,
                                                     onClick = {
                                                         val i = allApps.indexOfFirst {
                                                             it.entry.packageName ==
@@ -455,10 +444,13 @@ private fun TrickyStoreAppSettingsContent(
                                                         }
                                                     },
                                                     shape = RoundedCornerShape(18.dp),
-                                                    leadingIcon = if (state.mode == mode) {
-                                                        { Icon(Icons.Default.Check, null,
-                                                            Modifier.size(16.dp)) }
-                                                    } else null,
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            if (isSelected) Icons.Default.Check else Icons.Default.RadioButtonUnchecked,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp),
+                                                        )
+                                                    },
                                                     label = {
                                                         Text(
                                                             text = when (mode) {
@@ -477,6 +469,7 @@ private fun TrickyStoreAppSettingsContent(
                                                             },
                                                             style = MaterialTheme.typography
                                                                 .labelSmall,
+                                                            textAlign = TextAlign.Center,
                                                         )
                                                     },
                                                 )
