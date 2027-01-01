@@ -394,7 +394,11 @@
     <string name="ts_target_configuration">Target configuration</string>
     <string name="ts_manage_target_apps">Manage target apps</string>
     <string name="ts_no_targets">No target apps configured</string>
-    <string name="ts_target_apps_count">%d apps configured</string>
+    <plurals name="ts_configured_apps">
+        <item quantity="one">%1$d app configured</item>
+        <item quantity="other">%1$d apps configured</item>
+    </plurals>
+    <string name="ts_configured_shown">%1$s · %2$d shown</string>
     <string name="ts_import_target_list">Import target list</string>
     <string name="ts_import_target_list_summary">Import target.txt from a file</string>
     <string name="ts_target_list_imported">Target list imported</string>

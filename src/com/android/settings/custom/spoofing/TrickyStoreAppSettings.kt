@@ -9,6 +9,7 @@ package com.android.settings.custom.spoofing
 
 import android.app.ActivityManager
 import android.content.pm.ApplicationInfo
+import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
@@ -96,6 +97,10 @@ private val EXCLUDED_SUFFIXES = listOf(
     ".qti", ".qualcomm", ".resources", ".systemui.clocks",
     ".systemui.plugin", ".theme", ".iconpack",
 )
+
+internal fun Resources.trickyStoreAppCount(count: Int): String =
+    if (count == 0) getString(R.string.ts_no_targets)
+    else getQuantityString(R.plurals.ts_configured_apps, count, count)
 
 class TrickyStoreAppSettings : SettingsPreferenceFragment() {
 
@@ -259,7 +264,10 @@ private fun TrickyStoreAppSettingsContent(
         }
     }
 
-    val activeCount = allApps.count { it.entry.isSelected }
+    // Search and package visibility affect the list, not the saved total.
+    val total = hiddenTargets.size + allApps.count { it.entry.isSelected }
+    val shown = filteredApps.count { it.entry.isSelected }
+    val countLabel = context.resources.trickyStoreAppCount(total)
 
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
         LazyColumn(
@@ -277,10 +285,11 @@ private fun TrickyStoreAppSettingsContent(
                     // No switch — TrickyStore is always active
                     SpoofingHeaderCard(
                         title = stringResource(R.string.ts_manage_target_apps),
-                        subtitle = if (activeCount == 0)
-                            stringResource(R.string.ts_no_targets)
-                        else
-                            stringResource(R.string.ts_target_apps_count, activeCount),
+                        subtitle = if (shown < total) {
+                            stringResource(R.string.ts_configured_shown, countLabel, shown)
+                        } else {
+                            countLabel
+                        },
                     ) {
                         Icon(
                             Icons.Default.Shield,

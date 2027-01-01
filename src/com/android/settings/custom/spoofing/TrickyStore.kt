@@ -152,7 +152,6 @@ class TrickyStore : SettingsPreferenceFragment() {
 
         val targetContent = Settings.Secure.getString(requireContext().contentResolver, TARGET_KEY)
         val targets = TrickyStoreAppSettings.parseTargetList(targetContent)
-        val targetCount = targets.size
 
         findPreference<Preference>("ts_import_keybox")?.summary =
             when {
@@ -168,23 +167,18 @@ class TrickyStore : SettingsPreferenceFragment() {
             keyboxExists && UserHandle.myUserId() == UserHandle.USER_SYSTEM
 
         findPreference<Preference>("ts_manage_targets")?.summary =
-            if (targetCount > 0) getString(R.string.ts_target_apps_count, targetCount)
-            else getString(R.string.ts_no_targets)
+            resources.trickyStoreAppCount(targets.size)
 
         val patchDate = Settings.Secure.getString(requireContext().contentResolver, PATCH_KEY)
         findPreference<Preference>("ts_security_patch")?.summary =
             if (!patchDate.isNullOrEmpty()) patchDate
             else getString(R.string.ts_no_patch)
 
-        findPreference<Preference>("ts_verification_mode")?.summary = buildVerificationSummary()
+        findPreference<Preference>("ts_verification_mode")?.summary =
+            buildVerificationSummary(targets)
     }
 
-    private fun buildVerificationSummary(): String {
-        val content = Settings.Secure.getString(
-            requireContext().contentResolver, TARGET_KEY
-        ) ?: return getString(R.string.ts_verification_mode_auto)
-
-        val targets = TrickyStoreAppSettings.parseTargetList(content)
+    private fun buildVerificationSummary(targets: Map<String, TargetMode>): String {
         if (targets.isEmpty()) return getString(R.string.ts_verification_mode_auto)
 
         val counts = targets.values.groupingBy { it }.eachCount()
