@@ -26,7 +26,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.UserHandle
-import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -40,6 +39,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -104,7 +104,6 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -159,8 +158,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.android.internal.logging.nano.MetricsProto
 import com.android.settings.R
@@ -197,8 +196,8 @@ private val MANAGED_SPOOF_SETTINGS = setOf(
 )
 
 private fun groupedItemShape(index: Int, count: Int): Shape {
-    val outer = 24.dp
-    val inner = 6.dp
+    val outer = 26.dp
+    val inner = 5.dp
     return when {
         count <= 1 -> RoundedCornerShape(outer)
         index == 0 -> RoundedCornerShape(
@@ -1114,15 +1113,15 @@ private fun ObscuraAppListScreen(
                         shape = RoundedCornerShape(28.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (protectedCount > 0) {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                MaterialTheme.colorScheme.secondaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceBright
+                                MaterialTheme.colorScheme.surfaceContainer
                             },
                         ),
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1130,8 +1129,8 @@ private fun ObscuraAppListScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(15.dp))
                                         .background(
                                             if (protectedCount > 0) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1149,7 +1148,7 @@ private fun ObscuraAppListScreen(
                                         modifier = Modifier.size(24.dp),
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (protectedCount > 0) {
@@ -1175,7 +1174,8 @@ private fun ObscuraAppListScreen(
                                     ObscuraListFilter.SPOOFED,
                                     ObscuraListFilter.HIDDEN,
                                 ),
-                                spacing = 6.dp,
+                                spacing = 4.dp,
+                                minCellWidth = 76.dp,
                             ) { filter, _, _ ->
                                 val colors = MaterialTheme.colorScheme
                                 val (count, container, content) = when (filter) {
@@ -1303,10 +1303,11 @@ private fun ObscuraAppListScreen(
 private fun <T> ObscuraControlGrid(
     items: List<T>,
     spacing: Dp,
+    minCellWidth: Dp = 90.dp,
     cell: @Composable RowScope.(T, Int, Int) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val cellWidth = 90.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val cellWidth = minCellWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val columns = when {
             maxWidth >= cellWidth * 4 + spacing * 3 -> 4
             maxWidth >= cellWidth * 2 + spacing -> 2
@@ -1335,19 +1336,21 @@ private fun SummaryStatPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(if (selected) 14.dp else 20.dp)
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 52.dp)
+            .clip(shape)
             .semantics { this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = shape,
         color = containerColor,
         border = if (selected) {
             androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else null,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -1361,7 +1364,7 @@ private fun SummaryStatPill(
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor.copy(alpha = 0.88f),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1385,16 +1388,16 @@ private fun ObscuraAppListItem(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isProtected) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f)
+                MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceBright
+                MaterialTheme.colorScheme.surfaceContainerLow
             },
         ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIconOrPlaceholder(
@@ -1414,7 +1417,7 @@ private fun ObscuraAppListItem(
                         text = entry.label,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -1580,10 +1583,10 @@ private fun ObscuraAppDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1593,7 +1596,7 @@ private fun ObscuraAppDetailScreen(
                             icon = app.icon,
                             sizeDp = APP_ICON_SIZE_CARD,
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1601,7 +1604,7 @@ private fun ObscuraAppDetailScreen(
                             ) {
                                 Text(
                                     text = app.label,
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -1657,22 +1660,22 @@ private fun ObscuraAppDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (app.hasLauncherActivity && (app.isHidden || app.isLauncherHidden)) {
                             Button(
                                 onClick = { launchApp(context, app.packageName) },
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Launch", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Launch")
                             }
                         }
                         FilledTonalButton(
@@ -1685,21 +1688,21 @@ private fun ObscuraAppDetailScreen(
                                 ).show()
                             },
                             shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Rounded.Close, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Force stop", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Force stop")
                         }
                         OutlinedButton(
                             onClick = { showResetDialog = true },
                             enabled = app.isConfigured,
                             shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Reset", maxLines = 1)
+                            Text("Reset")
                         }
                     }
                 }
@@ -1708,6 +1711,7 @@ private fun ObscuraAppDetailScreen(
             ObscuraControlGrid(
                 items = ObscuraDetailTab.entries,
                 spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
+                minCellWidth = 78.dp,
             ) { tab, index, rowSize ->
                 val selected = activeTab == tab
                 val shapes = when (index) {
@@ -1734,7 +1738,7 @@ private fun ObscuraAppDetailScreen(
                     modifier = Modifier.weight(1f),
                     shapes = shapes,
                     colors = ToggleButtonDefaults.tonalToggleButtonColors(),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(tab.icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1743,14 +1747,12 @@ private fun ObscuraAppDetailScreen(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
                             text = badge,
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -2177,166 +2179,160 @@ private fun ObscuraTargetPickerSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 620.dp)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .imePadding(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (app.scopeMode == ObscuraManager.SCOPE_MODE_BLACKLIST) {
-                            "Hide from ${app.label}"
-                        } else {
-                            "Allow for ${app.label}"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (app.scopeMode == ObscuraManager.SCOPE_MODE_BLACKLIST) {
+                                    "Hide from ${app.label}"
+                                } else {
+                                    "Allow for ${app.label}"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${app.scopeList.size} selected",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Button(onClick = onDismiss, shape = CircleShape) {
+                            Text("Done")
+                        }
+                    }
+
+                    ObscuraSearchPill(
+                        query = scopeSearchQuery,
+                        onQueryChange = { scopeSearchQuery = it },
+                        placeholder = stringResource(R.string.search_apps),
                     )
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = scopeSelectedOnly,
+                            onClick = { scopeSelectedOnly = !scopeSelectedOnly },
+                            shape = CircleShape,
+                            label = { Text("Selected (${app.scopeList.size})") },
+                            leadingIcon = if (scopeSelectedOnly) {
+                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else null,
+                        )
+                        FilterChip(
+                            selected = scopeShowSystem,
+                            onClick = { scopeShowSystem = !scopeShowSystem },
+                            shape = CircleShape,
+                            label = { Text("System apps") },
+                            leadingIcon = if (scopeShowSystem) {
+                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else null,
+                        )
+                        if (app.scopeMode == ObscuraManager.SCOPE_MODE_BLACKLIST) {
+                            FilterChip(
+                                selected = false,
+                                onClick = onOpenPresets,
+                                shape = CircleShape,
+                                label = { Text("Presets") },
+                                leadingIcon = { Icon(Icons.Rounded.Shield, null, Modifier.size(FilterChipDefaults.IconSize)) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (filteredOtherApps.isEmpty()) {
+                item {
                     Text(
-                        text = "${app.scopeList.size} selected",
+                        text = "No matching apps found",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
-                Button(onClick = onDismiss, shape = CircleShape) {
-                    Text("Done")
-                }
-            }
-
-            ObscuraSearchPill(
-                query = scopeSearchQuery,
-                onQueryChange = { scopeSearchQuery = it },
-                placeholder = stringResource(R.string.search_apps),
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = scopeSelectedOnly,
-                    onClick = { scopeSelectedOnly = !scopeSelectedOnly },
-                    shape = CircleShape,
-                    label = { Text("Selected (${app.scopeList.size})") },
-                    leadingIcon = if (scopeSelectedOnly) {
-                        { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                    } else null,
-                )
-                FilterChip(
-                    selected = scopeShowSystem,
-                    onClick = { scopeShowSystem = !scopeShowSystem },
-                    shape = CircleShape,
-                    label = { Text("System apps") },
-                    leadingIcon = if (scopeShowSystem) {
-                        { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                    } else null,
-                )
-                if (app.scopeMode == ObscuraManager.SCOPE_MODE_BLACKLIST) {
-                    FilterChip(
-                        selected = false,
-                        onClick = onOpenPresets,
-                        shape = CircleShape,
-                        label = { Text("Presets") },
-                        leadingIcon = { Icon(Icons.Rounded.Shield, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                    )
-                }
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (filteredOtherApps.isEmpty()) {
-                    item {
-                        Text(
-                            text = "No matching apps found",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                } else {
-                    itemsIndexed(
-                        items = filteredOtherApps,
-                        key = { _, item -> item.packageName },
-                    ) { index, candidate ->
-                        val isChecked = candidate.packageName in app.scopeList
-                        val shape = groupedItemShape(index, filteredOtherApps.size)
-                        Card(
+            } else {
+                itemsIndexed(
+                    items = filteredOtherApps,
+                    key = { _, item -> item.packageName },
+                ) { index, candidate ->
+                    val isChecked = candidate.packageName in app.scopeList
+                    val shape = groupedItemShape(index, filteredOtherApps.size)
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(shape)
+                            .clickable {
+                                val newScope = if (isChecked) {
+                                    app.scopeList - candidate.packageName
+                                } else {
+                                    app.scopeList + candidate.packageName
+                                }
+                                onUpdate(app.copy(scopeList = newScope))
+                            },
+                        shape = shape,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isChecked) {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                        ),
+                    ) {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(shape)
-                                .clickable {
-                                    val newScope = if (isChecked) {
-                                        app.scopeList - candidate.packageName
-                                    } else {
-                                        app.scopeList + candidate.packageName
-                                    }
-                                    onUpdate(app.copy(scopeList = newScope))
-                                },
-                            shape = shape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isChecked) {
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceBright
-                                },
-                            ),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AppIconOrPlaceholder(
-                                    packageName = candidate.packageName,
-                                    icon = candidate.icon,
-                                    sizeDp = APP_ICON_SIZE_LIST,
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Text(
-                                            text = candidate.label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                        if (candidate.isSystem) SystemAppBadge()
-                                    }
+                            AppIconOrPlaceholder(
+                                packageName = candidate.packageName,
+                                icon = candidate.icon,
+                                sizeDp = APP_ICON_SIZE_LIST,
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
                                     Text(
-                                        text = candidate.packageName,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
+                                        text = candidate.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
                                     )
+                                    if (candidate.isSystem) SystemAppBadge()
                                 }
-                                Checkbox(
-                                    checked = isChecked,
-                                    onCheckedChange = null,
+                                Text(
+                                    text = candidate.packageName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Checkbox(
+                                checked = isChecked,
+                                onCheckedChange = null,
+                            )
                         }
                     }
                 }
@@ -2629,12 +2625,12 @@ private fun InlineCalloutBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = containerColor,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
@@ -2664,6 +2660,13 @@ private fun ExpressiveSwitchTile(
 ) {
     val haptic = LocalHapticFeedback.current
     val alpha = if (enabled) 1f else 0.38f
+    val colors = MaterialTheme.colorScheme
+    val active = checked && enabled
+    val background by animateColorAsState(
+        targetValue = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "obscura_tile",
+    )
 
     Card(
         modifier = Modifier
@@ -2681,27 +2684,21 @@ private fun ExpressiveSwitchTile(
                 },
             ),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (checked && enabled) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-        ),
+        colors = CardDefaults.cardColors(containerColor = background),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(if (active) 18.dp else 12.dp))
                     .background(
-                        if (checked && enabled) {
-                            MaterialTheme.colorScheme.primaryContainer
+                        if (active) {
+                            colors.primary
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHighest
                         },
@@ -2711,21 +2708,22 @@ private fun ExpressiveSwitchTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = (if (checked && enabled) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = (if (active) {
+                        colors.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }).copy(alpha = alpha),
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                    color = (if (active) colors.onSecondaryContainer else colors.onSurface)
+                        .copy(alpha = alpha),
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
@@ -2847,6 +2845,7 @@ private fun PresetPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2859,7 +2858,7 @@ private fun PresetPickerDialog(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "Root & Privacy Presets",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -2876,164 +2875,161 @@ private fun PresetPickerDialog(
             }
         },
         text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (totalMatchedCount > 0) {
-                    ObscuraSearchPill(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        placeholder = stringResource(R.string.search_apps),
-                    )
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ObscuraSearchPill(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                placeholder = stringResource(R.string.search_apps),
+                            )
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = "${selectedPackages.size} selected",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(
-                                onClick = {
-                                    selectableVisible.forEach { pkg ->
-                                        if (pkg !in selectedPackages) selectedPackages.add(pkg)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "${selectedPackages.size} selected",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(
+                                        onClick = {
+                                            selectableVisible.forEach { pkg ->
+                                                if (pkg !in selectedPackages) selectedPackages.add(pkg)
+                                            }
+                                        },
+                                        enabled = selectableVisible.isNotEmpty(),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    ) {
+                                        Text("Select All", style = MaterialTheme.typography.labelSmall)
                                     }
-                                },
-                                enabled = selectableVisible.isNotEmpty(),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            ) {
-                                Text("Select All", style = MaterialTheme.typography.labelSmall)
+                                    TextButton(
+                                        onClick = { selectedPackages.removeAll(selectableVisible.toSet()) },
+                                        enabled = selectableVisible.any { it in selectedPackages },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    ) {
+                                        Text("Clear", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
-                            TextButton(
-                                onClick = { selectedPackages.removeAll(selectableVisible.toSet()) },
-                                enabled = selectableVisible.any { it in selectedPackages },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Text("Clear", style = MaterialTheme.typography.labelSmall)
+                                PresetCategory.entries.forEach { cat ->
+                                    val catCount = if (cat == PresetCategory.ALL) totalMatchedCount
+                                    else presetMatchedApps.count { it.second == cat }
+
+                                    if (cat == PresetCategory.ALL || catCount > 0) {
+                                        FilterChip(
+                                            selected = selectedCategory == cat,
+                                            onClick = { selectedCategory = cat },
+                                            shape = RoundedCornerShape(50),
+                                            label = {
+                                                Text(
+                                                    "${cat.label} ($catCount)",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
                             }
+
+                            HorizontalDivider()
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        PresetCategory.entries.forEach { cat ->
-                            val catCount = if (cat == PresetCategory.ALL) totalMatchedCount
-                            else presetMatchedApps.count { it.second == cat }
-
-                            if (cat == PresetCategory.ALL || catCount > 0) {
-                                FilterChip(
-                                    selected = selectedCategory == cat,
-                                    onClick = { selectedCategory = cat },
-                                    shape = RoundedCornerShape(50),
-                                    label = {
-                                        Text(
-                                            "${cat.label} ($catCount)",
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    },
+                    if (filteredApps.isEmpty()) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "No apps match current filter",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
-                    }
-
-                    HorizontalDivider()
-
-                    if (filteredApps.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "No apps match current filter",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            itemsIndexed(
-                                items = filteredApps,
-                                key = { _, item -> item.first.packageName },
-                            ) { index, (targetApp, category) ->
-                                val alreadyAdded = targetApp.packageName in currentScope
-                                val isChecked = alreadyAdded || targetApp.packageName in selectedPackages
-                                val rowShape = groupedItemShape(index, filteredApps.size)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(rowShape)
-                                        .background(
-                                            if (alreadyAdded) {
-                                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerLow
-                                            },
-                                        )
-                                        .clickable(enabled = !alreadyAdded) {
-                                            if (targetApp.packageName in selectedPackages) {
-                                                selectedPackages.remove(targetApp.packageName)
-                                            } else {
-                                                selectedPackages.add(targetApp.packageName)
-                                            }
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Checkbox(
-                                        checked = isChecked,
-                                        enabled = !alreadyAdded,
-                                        onCheckedChange = { checked ->
-                                            if (checked) {
-                                                if (targetApp.packageName !in selectedPackages) {
-                                                    selectedPackages.add(targetApp.packageName)
-                                                }
-                                            } else {
-                                                selectedPackages.remove(targetApp.packageName)
-                                            }
+                        itemsIndexed(
+                            items = filteredApps,
+                            key = { _, item -> item.first.packageName },
+                        ) { index, (targetApp, category) ->
+                            val alreadyAdded = targetApp.packageName in currentScope
+                            val isChecked = alreadyAdded || targetApp.packageName in selectedPackages
+                            val rowShape = groupedItemShape(index, filteredApps.size)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(rowShape)
+                                    .background(
+                                        if (alreadyAdded) {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
                                         },
                                     )
-                                    Spacer(Modifier.width(4.dp))
-                                    AppIconOrPlaceholder(
-                                        packageName = targetApp.packageName,
-                                        icon = targetApp.icon,
-                                        sizeDp = APP_ICON_SIZE_LIST,
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = targetApp.label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = targetApp.packageName,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                                    .clickable(enabled = !alreadyAdded) {
+                                        if (targetApp.packageName in selectedPackages) {
+                                            selectedPackages.remove(targetApp.packageName)
+                                        } else {
+                                            selectedPackages.add(targetApp.packageName)
+                                        }
                                     }
-                                    Spacer(Modifier.width(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    enabled = !alreadyAdded,
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            if (targetApp.packageName !in selectedPackages) {
+                                                selectedPackages.add(targetApp.packageName)
+                                            }
+                                        } else {
+                                            selectedPackages.remove(targetApp.packageName)
+                                        }
+                                    },
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                AppIconOrPlaceholder(
+                                    packageName = targetApp.packageName,
+                                    icon = targetApp.icon,
+                                    sizeDp = APP_ICON_SIZE_LIST,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = targetApp.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = targetApp.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
                                     if (alreadyAdded) {
                                         StatusBadge(
                                             text = "Added",
@@ -3063,17 +3059,19 @@ private fun PresetPickerDialog(
                         }
                     }
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "No known root tools, modules, or detectors are installed on your device.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "No known root tools, modules, or detectors are installed on your device.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
