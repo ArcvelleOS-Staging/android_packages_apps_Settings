@@ -14,55 +14,59 @@
         android:paddingTop="12dp"
         android:paddingBottom="9dp">
 
-        <LinearLayout
+        <com.android.settings.fuelgauge.batteryusage.BatteryMonitorTiles
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
             android:screenReaderFocusable="true">
 
             <TextView
-                android:id="@+id/monitor_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/monitor_collecting"
-                android:textAlignment="viewStart"
-                android:textColor="@color/monitor_on_primary_container"
-                android:textSize="14sp" />
-
-            <TextView
                 android:id="@+id/monitor_level"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical|start"
                 android:textAlignment="viewStart"
                 android:textColor="@color/monitor_on_primary_container"
-                android:textSize="40sp" />
+                android:textSize="36sp" />
 
             <TextView
-                android:id="@+id/monitor_missing_level"
-                android:layout_width="match_parent"
+                android:id="@+id/monitor_state"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/monitor_missing_level"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical|start"
+                android:textAlignment="viewStart"
+                android:text="@string/monitor_collecting"
                 android:textColor="@color/monitor_on_primary_container"
-                android:textSize="16sp"
-                android:visibility="gone" />
+                android:textSize="16sp" />
+        </com.android.settings.fuelgauge.batteryusage.BatteryMonitorTiles>
 
-            <ProgressBar
-                android:id="@+id/monitor_level_track"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_marginTop="6dp"
-                android:importantForAccessibility="no"
-                android:indeterminate="false"
-                android:max="100"
-                android:mirrorForRtl="true"
-                android:progressDrawable="@drawable/monitor_level_track"
-                android:visibility="gone" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/monitor_missing_level"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/monitor_missing_level"
+            android:textColor="@color/monitor_on_primary_container"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/monitor_level_track"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="6dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="false"
+            android:max="100"
+            android:mirrorForRtl="true"
+            android:progressDrawable="@drawable/monitor_level_track"
+            android:visibility="gone" />
 
         <com.android.settings.fuelgauge.batteryusage.BatteryMonitorTiles
             android:id="@+id/monitor_tiles"
@@ -84,6 +88,10 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/monitor_bolt"
+                    android:drawablePadding="4dp"
+                    android:drawableTint="@color/monitor_on_primary_container"
+                    android:gravity="center_vertical|start"
                     android:text="@string/monitor_power_label"
                     android:textAlignment="viewStart"
                     android:textColor="@color/monitor_on_primary_container"
@@ -112,6 +120,10 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/monitor_thermometer"
+                    android:drawablePadding="4dp"
+                    android:drawableTint="@color/monitor_on_primary_container"
+                    android:gravity="center_vertical|start"
                     android:text="@string/monitor_temperature_label"
                     android:textAlignment="viewStart"
                     android:textColor="@color/monitor_on_primary_container"
@@ -141,7 +153,7 @@
         android:screenReaderFocusable="true">
 
         <TextView
-            android:id="@+id/monitor_ratio"
+            android:id="@+id/monitor_session_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/monitor_session"
@@ -173,12 +185,11 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/monitor_split"
+            android:id="@+id/monitor_ratio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
             android:textAlignment="viewStart"
-            android:textColor="@color/monitor_on_surface"
+            android:textColor="@color/monitor_on_surface_variant"
             android:textSize="14sp"
             android:visibility="gone" />
     </LinearLayout>

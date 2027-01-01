@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 VoltageOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:key="battery_monitor_details_screen"
+    android:title="@string/monitor_details"
+    settings:keywords="@string/keywords_battery_usage">
+
+    <PreferenceCategory
+        android:key="monitor_group_power"
+        android:title="@string/monitor_group_power" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="component_power_header"
+        android:title="@string/battery_stats_components_estimated_power" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="raw_stats_header"
+        android:title="@string/battery_stats_raw_since_last_charge">
+        <Preference
+            android:key="learned_capacity"
+            android:title="@string/battery_stats_learned_capacity"
+            android:selectable="false" />
+        <Preference
+            android:key="estimated_capacity"
+            android:title="@string/battery_stats_estimated_capacity"
+            android:selectable="false" />
+        <Preference
+            android:key="time_on_battery"
+            android:title="@string/battery_stats_time_on_battery"
+            android:selectable="false" />
+        <Preference
+            android:key="battery_uptime"
+            android:title="@string/battery_stats_uptime"
+            android:selectable="false" />
+    </com.android.settingslib.widget.ExpandablePreference>
+
+    <PreferenceCategory
+        android:key="monitor_group_wakeups"
+        android:title="@string/monitor_group_wakeups" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="kernel_wakeup_header"
+        android:title="@string/battery_stats_kernel_wakeups" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="uid_wakelock_header"
+        android:title="@string/battery_stats_userspace_wakelocks" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="uid_alarm_header"
+        android:title="@string/battery_stats_alarm_wakeups_title" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="wakeup_reason_header"
+        android:title="@string/battery_stats_wakeup_reasons" />
+
+    <PreferenceCategory
+        android:key="monitor_group_history"
+        android:title="@string/monitor_group_history" />
+
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="suspend_stats_header"
+        android:title="@string/battery_stats_suspend_stats">
+        <Preference
+            android:key="suspend_attempts"
+            android:title="@string/battery_stats_suspend_attempts"
+            android:selectable="false" />
+        <Preference
+            android:key="suspend_time"
+            android:title="@string/battery_stats_suspend_time"
+            android:selectable="false" />
+        <Preference
+            android:key="suspend_overhead"
+            android:title="@string/battery_stats_suspend_overhead"
+            android:selectable="false" />
+        <Preference
+            android:key="suspend_sleep_time"
+            android:title="@string/battery_stats_sleep_time"
+            android:selectable="false" />
+    </com.android.settingslib.widget.ExpandablePreference>
+    <com.android.settingslib.widget.ExpandablePreference
+        android:key="prev_session_header"
+        android:title="@string/battery_stats_prev_session"
+        settings:isPreferenceVisible="false">
+        <Preference
+            android:key="prev_session_total"
+            android:title="@string/battery_stats_battery_drained"
+            android:selectable="false" />
+        <Preference
+            android:key="prev_session_screen_on"
+            android:title="@string/battery_stats_prev_screen_on"
+            android:selectable="false" />
+        <Preference
+            android:key="prev_session_screen_off"
+            android:title="@string/battery_stats_prev_screen_off"
+            android:selectable="false" />
+        <Preference
+            android:key="prev_session_sleep"
+            android:title="@string/battery_stats_deep_sleep"
+            android:selectable="false" />
+        <Preference
+            android:key="prev_session_recorded_at"
+            android:title="@string/battery_stats_prev_recorded_at"
+            android:selectable="false" />
+    </com.android.settingslib.widget.ExpandablePreference>
+    <com.android.settingslib.widget.FooterPreference
+        android:key="monitor_footer"
+        android:title="@string/monitor_footer"
+        android:selectable="false" />
+</PreferenceScreen>

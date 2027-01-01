@@ -68,8 +68,8 @@
     <string name="monitor_charging">Charging</string>
     <string name="monitor_plugged">Plugged in</string>
     <string name="monitor_discharging">On battery</string>
-    <string name="monitor_screen_ratio">Current session · %1$s screen on</string>
-    <string name="monitor_details">Power and wakeups</string>
+    <string name="monitor_screen_ratio">Screen on for %1$s of battery time</string>
+    <string name="monitor_details">Battery details</string>
     <string name="monitor_watts">%1$.1f W</string>
     <string name="monitor_temp">%1$.1f °C</string>
     <string name="monitor_footer" formatted="false">Battery use can exceed 100% across partial charges. Power is estimated at the battery and may differ from charger output. Session totals refresh every 30 seconds. Wakeup totals cover up to 25 entries per list.</string>
@@ -79,5 +79,10 @@
     <string name="monitor_connected_drain">Plugged in, discharging</string>
     <string name="monitor_missing_level">Battery level unavailable</string>
     <string name="monitor_screen_summary">%1$s · %2$s used</string>
-    <string name="monitor_session_split">Screen on %1$s · Screen off %2$s</string>
+    <string name="monitor_unplugged_use">Battery use while unplugged</string>
+    <string name="monitor_details_summary">Power use, wakeups and sleep</string>
+    <string name="monitor_overview_footer">Power is estimated at the battery and may differ from charger output. Session totals refresh every 30 seconds.</string>
+    <string name="monitor_group_power">Power use</string>
+    <string name="monitor_group_wakeups">Wakeups</string>
+    <string name="monitor_group_history">System and history</string>
 </resources>

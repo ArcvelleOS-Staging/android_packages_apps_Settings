@@ -83,98 +83,14 @@
         android:summary="@string/battery_info_notif_details_summary"
         settings:controller="com.android.settings.fuelgauge.BatteryInfoNotificationPreferenceController" />
 
-    <PreferenceCategory
+    <Preference
         android:key="monitor_insights"
-        android:title="@string/monitor_details" />
+        android:icon="@drawable/ic_settings_battery_expressive"
+        android:title="@string/monitor_details"
+        android:summary="@string/monitor_details_summary" />
 
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="component_power_header"
-        android:title="@string/battery_stats_components_estimated_power" />
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="kernel_wakeup_header"
-        android:title="@string/battery_stats_kernel_wakeups" />
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="uid_wakelock_header"
-        android:title="@string/battery_stats_userspace_wakelocks" />
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="uid_alarm_header"
-        android:title="@string/battery_stats_alarm_wakeups_title" />
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="wakeup_reason_header"
-        android:title="@string/battery_stats_wakeup_reasons" />
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="raw_stats_header"
-        android:title="@string/battery_stats_raw_since_last_charge">
-        <Preference
-            android:key="learned_capacity"
-            android:title="@string/battery_stats_learned_capacity"
-            android:selectable="false" />
-        <Preference
-            android:key="estimated_capacity"
-            android:title="@string/battery_stats_estimated_capacity"
-            android:selectable="false" />
-        <Preference
-            android:key="time_on_battery"
-            android:title="@string/battery_stats_time_on_battery"
-            android:selectable="false" />
-        <Preference
-            android:key="battery_uptime"
-            android:title="@string/battery_stats_uptime"
-            android:selectable="false" />
-    </com.android.settingslib.widget.ExpandablePreference>
-
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="suspend_stats_header"
-        android:title="@string/battery_stats_suspend_stats">
-        <Preference
-            android:key="suspend_attempts"
-            android:title="@string/battery_stats_suspend_attempts"
-            android:selectable="false" />
-        <Preference
-            android:key="suspend_time"
-            android:title="@string/battery_stats_suspend_time"
-            android:selectable="false" />
-        <Preference
-            android:key="suspend_overhead"
-            android:title="@string/battery_stats_suspend_overhead"
-            android:selectable="false" />
-        <Preference
-            android:key="suspend_sleep_time"
-            android:title="@string/battery_stats_sleep_time"
-            android:selectable="false" />
-    </com.android.settingslib.widget.ExpandablePreference>
-    <com.android.settingslib.widget.ExpandablePreference
-        android:key="prev_session_header"
-        android:title="@string/battery_stats_prev_session"
-        settings:isPreferenceVisible="false">
-        <Preference
-            android:key="prev_session_total"
-            android:title="@string/battery_stats_battery_drained"
-            android:selectable="false" />
-        <Preference
-            android:key="prev_session_screen_on"
-            android:title="@string/battery_stats_prev_screen_on"
-            android:selectable="false" />
-        <Preference
-            android:key="prev_session_screen_off"
-            android:title="@string/battery_stats_prev_screen_off"
-            android:selectable="false" />
-        <Preference
-            android:key="prev_session_sleep"
-            android:title="@string/battery_stats_deep_sleep"
-            android:selectable="false" />
-        <Preference
-            android:key="prev_session_recorded_at"
-            android:title="@string/battery_stats_prev_recorded_at"
-            android:selectable="false" />
-    </com.android.settingslib.widget.ExpandablePreference>
     <com.android.settingslib.widget.FooterPreference
-        android:key="monitor_footer"
-        android:title="@string/monitor_footer"
+        android:key="monitor_overview_footer"
+        android:title="@string/monitor_overview_footer"
         android:selectable="false" />
 </PreferenceScreen>
