@@ -16,12 +16,17 @@
 
 package com.android.settings.fuelgauge;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.provider.Settings;
 
-import com.android.settings.core.TogglePreferenceController;
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
 
-public class BatteryInfoNotificationPreferenceController extends TogglePreferenceController {
+import com.android.settings.core.BasePreferenceController;
+
+public class BatteryInfoNotificationPreferenceController extends BasePreferenceController
+        implements Preference.OnPreferenceChangeListener {
 
     private static final String SHOW_DETAILS = "battery_info_notification_details";
 
@@ -35,28 +40,33 @@ public class BatteryInfoNotificationPreferenceController extends TogglePreferenc
     }
 
     @Override
-    public boolean isChecked() {
-        if (SHOW_DETAILS.equals(getPreferenceKey())) {
-            return Settings.Secure.getInt(mContext.getContentResolver(), SHOW_DETAILS, 0) == 1;
-        }
-        return Settings.System.getInt(
-                mContext.getContentResolver(),
-                Settings.System.BATTERY_INFO_NOTIFICATION, 0) == 1;
+    public void updateState(Preference preference) {
+        final ListPreference list = (ListPreference) preference;
+        final ContentResolver resolver = mContext.getContentResolver();
+        final boolean enabled = Settings.System.getInt(
+                resolver, Settings.System.BATTERY_INFO_NOTIFICATION, 0) == 1;
+        final boolean detailed = Settings.Secure.getInt(resolver, SHOW_DETAILS, 0) == 1;
+        list.setValue(enabled ? (detailed ? "detailed" : "compact") : "off");
     }
 
     @Override
-    public boolean setChecked(boolean isChecked) {
-        if (SHOW_DETAILS.equals(getPreferenceKey())) {
-            return Settings.Secure.putInt(
-                    mContext.getContentResolver(), SHOW_DETAILS, isChecked ? 1 : 0);
-        }
-        return Settings.System.putInt(
-                mContext.getContentResolver(),
-                Settings.System.BATTERY_INFO_NOTIFICATION, isChecked ? 1 : 0);
-    }
+    public boolean onPreferenceChange(Preference preference, Object value) {
+        final ContentResolver resolver = mContext.getContentResolver();
+        final String master = Settings.System.BATTERY_INFO_NOTIFICATION;
+        if ("off".equals(value)) return Settings.System.putInt(resolver, master, 0);
+        if (!"compact".equals(value) && !"detailed".equals(value)) return false;
 
-    @Override
-    public int getSliceHighlightMenuRes() {
-        return NO_RES;
+        // Keep both legacy settings. Publish the style before enabling notifications.
+        final int previous = Settings.Secure.getInt(resolver, SHOW_DETAILS, 0);
+        final int style = "detailed".equals(value) ? 1 : 0;
+        if (style != previous && !Settings.Secure.putInt(resolver, SHOW_DETAILS, style)) {
+            return false;
+        }
+        if (Settings.System.getInt(resolver, master, 0) == 1
+                || Settings.System.putInt(resolver, master, 1)) {
+            return true;
+        }
+        if (style != previous) Settings.Secure.putInt(resolver, SHOW_DETAILS, previous);
+        return false;
     }
 }

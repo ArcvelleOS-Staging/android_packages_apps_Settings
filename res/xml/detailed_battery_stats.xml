@@ -68,19 +68,15 @@
             android:selectable="false" />
     </com.android.settingslib.widget.ExpandablePreference>
 
-    <com.android.settingslib.widget.MainSwitchPreference
+    <androidx.preference.ListPreference
         android:key="battery_info_notification"
         android:persistent="false"
         android:title="@string/battery_info_notif_setting_title"
-        android:summary="@string/battery_info_notif_setting_summary"
-        settings:controller="com.android.settings.fuelgauge.BatteryInfoNotificationPreferenceController" />
-
-    <androidx.preference.SwitchPreferenceCompat
-        android:key="battery_info_notification_details"
-        android:dependency="battery_info_notification"
-        android:persistent="false"
-        android:title="@string/battery_info_notif_details_title"
-        android:summary="@string/battery_info_notif_details_summary"
+        android:icon="@drawable/ic_notifications_expressive"
+        android:dialogTitle="@string/battery_info_notif_setting_title"
+        android:entries="@array/monitor_notification_entries"
+        settings:useSimpleSummaryProvider="true"
+        android:entryValues="@array/monitor_notification_values"
         settings:controller="com.android.settings.fuelgauge.BatteryInfoNotificationPreferenceController" />
 
     <Preference

@@ -85,4 +85,17 @@
     <string name="monitor_group_power">Power use</string>
     <string name="monitor_group_wakeups">Wakeups</string>
     <string name="monitor_group_history">System and history</string>
+    <string name="monitor_notification_off">Off</string>
+    <string name="monitor_notification_compact">Compact</string>
+    <string name="monitor_notification_detailed">Detailed</string>
+    <string-array name="monitor_notification_entries">
+        <item>@string/monitor_notification_off</item>
+        <item>@string/monitor_notification_compact</item>
+        <item>@string/monitor_notification_detailed</item>
+    </string-array>
+    <string-array name="monitor_notification_values" translatable="false">
+        <item>off</item>
+        <item>compact</item>
+        <item>detailed</item>
+    </string-array>
 </resources>
