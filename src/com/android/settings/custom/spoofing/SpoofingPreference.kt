@@ -23,7 +23,12 @@ class SpoofingPreference @JvmOverloads constructor(
         }
         (holder.findViewById(android.R.id.summary) as? TextView)?.maxLines = Int.MAX_VALUE
         val glyph = holder.findViewById(android.R.id.icon) as? ImageView ?: return
-        if (icon == null) return
+        if (icon == null) {
+            glyph.background = null
+            glyph.clearColorFilter()
+            glyph.setPadding(0, 0, 0, 0)
+            return
+        }
 
         val resources = glyph.resources
         val density = resources.displayMetrics.density
@@ -41,7 +46,7 @@ class SpoofingPreference @JvmOverloads constructor(
             dark -> android.R.color.system_on_secondary_container_dark
             else -> android.R.color.system_on_secondary_container_light
         }
-        val size = ((if (destination) 44 else 36) * density).roundToInt()
+        val size = ((if (destination) 40 else 36) * density).roundToInt()
         val inset = (size - (22 * density).roundToInt()) / 2
         glyph.layoutParams = glyph.layoutParams.apply {
             width = size
@@ -53,6 +58,6 @@ class SpoofingPreference @JvmOverloads constructor(
         }
         glyph.setPadding(inset, inset, inset, inset)
         glyph.setColorFilter(glyph.context.getColor(foregroundColor))
-        glyph.alpha = if (isEnabled) 1f else 0.38f
+        glyph.alpha = if (isEnabled || !isSelectable) 1f else 0.38f
     }
 }

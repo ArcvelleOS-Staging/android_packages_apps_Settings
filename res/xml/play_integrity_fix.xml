@@ -23,7 +23,7 @@
 
         <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_active_config"
-            android:icon="@drawable/ic_phone"
+            android:icon="@drawable/ic_article_24dp"
             android:title="@string/pif_active_config"
             android:summary="@string/pif_no_config"
             android:selectable="false" />

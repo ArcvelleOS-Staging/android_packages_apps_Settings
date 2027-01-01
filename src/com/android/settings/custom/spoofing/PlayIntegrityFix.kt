@@ -134,19 +134,16 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         val activePref = findPreference<Preference>("pif_active_config")
         if (exists) {
             val model = activeConfigData["MODEL"] ?: ""
-            val fingerprint = activeConfigData["FINGERPRINT"] ?: ""
             val vendingDisabled = activeConfigData["spoofVendingBuild"]
                 ?.let { it == "0" || it.equals("false", ignoreCase = true) } == true &&
                 activeConfigData["spoofVendingFinger"]
                     ?.let { it.isNotEmpty() && it != "0" && !it.equals("false", ignoreCase = true) } != true
             val providerSpoofed = activeConfigData["spoofProvider"]
                 ?.let { it == "1" || it.equals("true", ignoreCase = true) } == true
-            activePref?.title = PIF_CONFIG_NAME
-            val baseSummary = if (model.isNotEmpty()) {
-                "MODEL: $model" + if (fingerprint.isNotEmpty()) "\nFINGERPRINT: $fingerprint" else ""
-            } else {
-                getString(R.string.pif_config_loaded)
-            }
+            // Keep the full property values in the details section below.
+            activePref?.title = getString(R.string.pif_active_config)
+            val baseSummary = model.takeIf { it.isNotBlank() }
+                ?: getString(R.string.pif_config_loaded)
             val warnings = buildList {
                 if (vendingDisabled) add("spoofVendingBuild=false (Play Store shows real device fingerprint)")
                 if (providerSpoofed) add("spoofProvider=true (blocks TrickyStore Strong Integrity)")
