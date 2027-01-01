@@ -41,11 +41,11 @@
     <string name="ts_rkp_certificate_not_yet_valid">The returned certificates are not valid yet. Check the device date and time. The existing keybox was kept.</string>
     <string name="ts_rkp_certificates">Local certificate health</string>
     <string name="ts_rkp_integrity">Play Integrity</string>
-    <string name="ts_rkp_integrity_not_checked">No verdict available here. Certificate health is a separate check.</string>
+    <string name="ts_rkp_integrity_not_checked">This page checks local certificates only. It cannot report a Play Integrity verdict.</string>
     <string name="ts_rkp_conflicts">External module check</string>
     <string name="ts_rkp_conflict_detected">Potential interference: %1$s. These modules can intercept the same keystore or integrity operations. Nothing was disabled.</string>
-    <string name="ts_rkp_conflict_none">No enabled modules from the supported list were found. This does not rule out other interception.</string>
-    <string name="ts_rkp_conflict_unavailable">Unable to check external modules. Interference is unknown.</string>
+    <string name="ts_rkp_conflict_none">No matches on the supported list. Other modules may still be present.</string>
+    <string name="ts_rkp_conflict_unavailable">Check unavailable. The presence of external modules is unknown.</string>
     <string name="ts_rkp_diagnostics">Share diagnostics</string>
     <string name="ts_rkp_diagnostics_summary">Share request status and timings without keys, certificates, device identifiers or request payloads</string>
     <string name="ts_rkp_worker_timed_out">The request timed out, but its worker is still running. Another request cannot start yet. If this persists, restart the device. A signing request may already have been processed.</string>
@@ -56,7 +56,7 @@
     <string name="ts_rkp_source_generated">Source: generated keybox</string>
     <string name="ts_rkp_source_imported">Source: imported keybox</string>
     <string name="ts_rkp_source_none">No keybox available</string>
-    <string name="ts_rkp_chain_valid">Generated certificate path and dates passed local validation.</string>
+    <string name="ts_rkp_chain_valid">Certificate path and dates passed local checks.</string>
     <string name="ts_rkp_chain_inactive">Inactive until Use device RKP is enabled.</string>
     <string name="ts_rkp_chain_expired">Generated certificates have expired.</string>
     <string name="ts_rkp_chain_not_yet_valid">Generated certificates are not valid yet. Check the device date and time.</string>
@@ -64,7 +64,7 @@
     <string name="ts_rkp_chain_checking">Checking certificate health…</string>
     <string name="ts_rkp_chain_imported">Imported keybox. Generated-keybox trust checks do not apply.</string>
     <string name="ts_rkp_chain_expiry">Earliest chain expiry: %1$s</string>
-    <string name="ts_rkp_revocation_good">No certificates in the checked chains appear in the status list.</string>
+    <string name="ts_rkp_revocation_good">No matches in the checked status list.</string>
     <string name="ts_rkp_revocation_revoked">A certificate in a checked chain is listed as revoked.</string>
     <string name="ts_rkp_revocation_suspended">A certificate in a checked chain is listed as suspended.</string>
     <string name="ts_rkp_revocation_unknown">Revocation status is unknown. A current status list could not be verified.</string>
@@ -76,4 +76,9 @@
     <string name="ts_rkp_blocked">Provisioning requests are blocked</string>
     <string name="ts_rkp_retry_delay">Retry delay remaining: %1$d s</string>
     <string name="ts_diagnostics_title">Diagnostics</string>
+    <string name="ts_rkp_loading">Loading status…</string>
+    <string name="ts_rkp_status_pending">Status list check pending…</string>
+    <string name="ts_rkp_module_checking">Checking external modules…</string>
+    <string name="ts_rkp_module_refreshing">%1$s\nRefreshing checks…</string>
+    <string name="ts_rkp_conflict_unnamed">Potential interference detected. Module names are unavailable.</string>
 </resources>

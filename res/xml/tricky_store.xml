@@ -60,14 +60,14 @@
             android:key="ts_rkp_status"
             android:icon="@drawable/ic_info_outline_24dp"
             android:title="@string/ts_rkp_status"
-            android:summary="@string/ts_rkp_unavailable"
+            android:summary="@string/ts_rkp_loading"
             android:selectable="false" />
 
         <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_certificates"
             android:icon="@drawable/ic_security_lock_24dp"
             android:title="@string/ts_rkp_certificates"
-            android:summary="@string/ts_rkp_unavailable"
+            android:summary="@string/ts_rkp_loading"
             android:selectable="false" />
 
         <com.android.settings.custom.spoofing.SpoofingPreference
@@ -81,7 +81,7 @@
             android:key="ts_rkp_conflicts"
             android:icon="@drawable/ic_device_diagnostics"
             android:title="@string/ts_rkp_conflicts"
-            android:summary="@string/ts_rkp_conflict_unavailable"
+            android:summary="@string/ts_rkp_loading"
             android:selectable="false" />
 
         <com.android.settings.custom.spoofing.SpoofingPreference
@@ -114,8 +114,6 @@
             android:icon="@drawable/ic_settings_security"
             android:title="@string/ts_verification_mode"
             android:summary="@string/ts_verification_mode_auto"
-            android:shouldDisableView="false"
-            android:enabled="false"
             android:selectable="false" />
 
         <com.android.settings.custom.spoofing.SpoofingPreference

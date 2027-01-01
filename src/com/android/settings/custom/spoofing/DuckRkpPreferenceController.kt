@@ -28,6 +28,7 @@ internal class DuckRkpPreferenceController(
 ) {
     private var state: Bundle? = null
     private var changing = false
+    private var waitingForState = true
     private val owner = UserHandle.myUserId() == UserHandle.USER_SYSTEM
     private val toggle = fragment.findPreference<SwitchPreferenceCompat>("ts_rkp_enabled")
     private val provision = fragment.findPreference<Preference>("ts_rkp_provision")
@@ -35,6 +36,9 @@ internal class DuckRkpPreferenceController(
     private val certificates = fragment.findPreference<Preference>("ts_rkp_certificates")
     private val conflicts = fragment.findPreference<Preference>("ts_rkp_conflicts")
     private val diagnostics = fragment.findPreference<Preference>("ts_rkp_diagnostics")
+
+    val loading: Boolean
+        get() = owner && waitingForState
 
     val hasKeybox: Boolean
         get() = state?.getBoolean("has_keybox") == true
@@ -47,7 +51,11 @@ internal class DuckRkpPreferenceController(
 
     fun start() {
         diagnostics?.isVisible = false
-        conflicts?.isVisible = false
+        conflicts?.isVisible = owner
+        val initial = if (owner) R.string.ts_rkp_loading else R.string.ts_rkp_owner_only
+        status?.setSummary(initial)
+        certificates?.setSummary(initial)
+        conflicts?.setSummary(initial)
         toggle?.isEnabled = false
         provision?.isEnabled = false
         diagnostics?.setOnPreferenceClickListener {
@@ -111,6 +119,8 @@ internal class DuckRkpPreferenceController(
         }
         if (!fragment.isAdded) return
         val previous = state
+        val firstResponse = waitingForState
+        waitingForState = false
         state = next
         render()
         if (next != null && previous != null && next.getBoolean("active")
@@ -121,7 +131,7 @@ internal class DuckRkpPreferenceController(
             stopPlayPackages()
             if (!fragment.isAdded) return
         }
-        if (next != null && (previous == null
+        if (firstResponse || next != null && (previous == null
                     || next.getLong("revision") != previous.getLong("revision")
                     || next.getBoolean("active") != previous.getBoolean("active")
                     || next.getBoolean("imported") != previous.getBoolean("imported"))) {
@@ -161,18 +171,8 @@ internal class DuckRkpPreferenceController(
             else -> fragment.getString(R.string.ts_rkp_provision_summary)
         }
         diagnostics?.isVisible = owner && !current?.getString("diagnostics").isNullOrBlank()
-        conflicts?.isVisible = owner && current?.getString("conflict_scan") != null
         certificates?.summary = certificateSummary(current)
-        conflicts?.summary = when {
-            !owner -> fragment.getString(R.string.ts_rkp_owner_only)
-            current == null -> fragment.getString(R.string.ts_rkp_conflict_unavailable)
-            else -> when (current.getString("conflict_scan")) {
-                "detected" -> fragment.getString(R.string.ts_rkp_conflict_detected,
-                    current.getStringArray("conflicting_modules")?.joinToString(", ") ?: "")
-                "none_detected" -> fragment.getString(R.string.ts_rkp_conflict_none)
-                else -> fragment.getString(R.string.ts_rkp_conflict_unavailable)
-            }
-        }
+        conflicts?.summary = moduleSummary(current)
         status?.summary = when {
             !owner -> fragment.getString(R.string.ts_rkp_owner_only)
             current == null -> fragment.getString(R.string.ts_rkp_unavailable)
@@ -219,6 +219,28 @@ internal class DuckRkpPreferenceController(
         }
     }
 
+    private fun moduleSummary(current: Bundle?): String {
+        if (!owner) return fragment.getString(R.string.ts_rkp_owner_only)
+        if (current == null) return fragment.getString(R.string.ts_rkp_conflict_unavailable)
+        val checking = current.getBoolean("health_check_running")
+        val result = when (current.getString("conflict_scan")) {
+            "detected" -> {
+                val names = current.getStringArray("conflicting_modules")
+                    ?.filter { it.isNotBlank() }?.joinToString(", ")
+                if (names.isNullOrBlank()) fragment.getString(R.string.ts_rkp_conflict_unnamed)
+                else fragment.getString(R.string.ts_rkp_conflict_detected, names)
+            }
+            "none_detected" -> fragment.getString(R.string.ts_rkp_conflict_none)
+            else -> return fragment.getString(
+                if (checking) R.string.ts_rkp_module_checking
+                else R.string.ts_rkp_conflict_unavailable
+            )
+        }
+        // Retain a known result, especially a warning, while a refresh is in progress.
+        return if (checking) fragment.getString(R.string.ts_rkp_module_refreshing, result)
+        else result
+    }
+
     private fun certificateSummary(current: Bundle?): String {
         if (!owner) return fragment.getString(R.string.ts_rkp_owner_only)
         if (current == null) return fragment.getString(R.string.ts_rkp_unavailable)
@@ -234,6 +256,7 @@ internal class DuckRkpPreferenceController(
             "imported" -> R.string.ts_rkp_source_imported
             else -> R.string.ts_rkp_source_unknown
         })
+        val checking = current.getBoolean("health_check_running")
         val validation = fragment.getString(when (current.getString("certificate_state")) {
             "valid" -> R.string.ts_rkp_chain_valid
             "expired" -> R.string.ts_rkp_chain_expired
@@ -248,7 +271,7 @@ internal class DuckRkpPreferenceController(
             "revoked" -> R.string.ts_rkp_revocation_revoked
             "suspended" -> R.string.ts_rkp_revocation_suspended
             "stale" -> R.string.ts_rkp_revocation_stale
-            else -> R.string.ts_rkp_revocation_unknown
+            else -> if (checking) R.string.ts_rkp_status_pending else R.string.ts_rkp_revocation_unknown
         })
         return buildList {
             add(source)
@@ -256,6 +279,9 @@ internal class DuckRkpPreferenceController(
             if (keySource == "generated" && !current.getBoolean("active")
                     && !current.getBoolean("imported")) {
                 add(fragment.getString(R.string.ts_rkp_chain_inactive))
+            }
+            if (checking && current.getString("certificate_state") != "checking") {
+                add(fragment.getString(R.string.ts_rkp_chain_checking))
             }
             add(revocation)
             val checkedAt = current.getLong("revocation_checked_at")

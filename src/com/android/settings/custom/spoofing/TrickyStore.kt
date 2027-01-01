@@ -160,6 +160,7 @@ class TrickyStore : SettingsPreferenceFragment() {
                     else R.string.ts_rkp_keybox_stored_inactive
                 )
                 keyboxExists -> getString(R.string.ts_keybox_installed)
+                rkpController?.loading == true -> getString(R.string.ts_rkp_loading)
                 else -> getString(R.string.ts_no_keybox)
             }
 
