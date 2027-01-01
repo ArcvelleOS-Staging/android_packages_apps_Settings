@@ -39,7 +39,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -1625,7 +1624,7 @@ private fun ObscuraAppDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    BalancedActions(minCellWidth = 92.dp) {
+                    BalancedActions(minCellWidth = 106.dp) {
                         if (app.hasLauncherActivity && (app.isHidden || app.isLauncherHidden)) {
                             Button(
                                 onClick = { launchApp(context, app.packageName) },
@@ -1670,12 +1669,13 @@ private fun ObscuraAppDetailScreen(
             ObscuraControlGrid(
                 items = ObscuraDetailTab.entries,
                 spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
-                minCellWidth = 78.dp,
+                minCellWidth = 98.dp,
             ) { tab, index, rowSize ->
                 val selected = activeTab == tab
-                val shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    rowSize - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                val shapes = when {
+                    rowSize == 1 -> ToggleButtonDefaults.shapes()
+                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    index == rowSize - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 }
                 val badge = when (tab) {
@@ -2629,11 +2629,6 @@ private fun ExpressiveSwitchTile(
     val alpha = if (enabled) 1f else 0.38f
     val colors = MaterialTheme.colorScheme
     val active = checked && enabled
-    val background by animateColorAsState(
-        targetValue = if (active) colors.secondaryContainer else colors.surfaceContainerLow,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "obscura_tile",
-    )
 
     Card(
         modifier = Modifier
@@ -2651,7 +2646,7 @@ private fun ExpressiveSwitchTile(
                 },
             ),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = background),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
     ) {
         Row(
             modifier = Modifier
@@ -2689,8 +2684,7 @@ private fun ExpressiveSwitchTile(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = (if (active) colors.onSecondaryContainer else colors.onSurface)
-                        .copy(alpha = alpha),
+                    color = colors.onSurface.copy(alpha = alpha),
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
