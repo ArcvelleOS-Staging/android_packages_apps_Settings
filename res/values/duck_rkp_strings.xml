@@ -39,13 +39,13 @@
     <string name="ts_rkp_request_refused">The provisioning server refused this request (HTTP %1$d). Requests are blocked. Contact the provisioning provider to resolve the refusal.</string>
     <string name="ts_rkp_certificate_expired">The returned certificates have expired. Check the device date and time. The existing keybox was kept.</string>
     <string name="ts_rkp_certificate_not_yet_valid">The returned certificates are not valid yet. Check the device date and time. The existing keybox was kept.</string>
-    <string name="ts_rkp_certificates">Certificate health</string>
+    <string name="ts_rkp_certificates">Local certificate health</string>
     <string name="ts_rkp_integrity">Play Integrity</string>
-    <string name="ts_rkp_integrity_not_checked">Not checked here. Provisioning and certificate checks do not establish a Play Integrity verdict.</string>
-    <string name="ts_rkp_conflicts">External module interference</string>
+    <string name="ts_rkp_integrity_not_checked">No verdict available here. Certificate health is a separate check.</string>
+    <string name="ts_rkp_conflicts">External module check</string>
     <string name="ts_rkp_conflict_detected">Potential interference: %1$s. These modules can intercept the same keystore or integrity operations. Nothing was disabled.</string>
     <string name="ts_rkp_conflict_none">No enabled modules from the supported list were found. This does not rule out other interception.</string>
-    <string name="ts_rkp_conflict_unavailable">External module directories could not be inspected. Interference cannot be ruled out.</string>
+    <string name="ts_rkp_conflict_unavailable">Unable to check external modules. Interference is unknown.</string>
     <string name="ts_rkp_diagnostics">Share diagnostics</string>
     <string name="ts_rkp_diagnostics_summary">Share request status and timings without keys, certificates, device identifiers or request payloads</string>
     <string name="ts_rkp_worker_timed_out">The request timed out, but its worker is still running. Another request cannot start yet. If this persists, restart the device. A signing request may already have been processed.</string>
@@ -75,4 +75,5 @@
     <string name="ts_rkp_chain_unknown">Certificate health unavailable</string>
     <string name="ts_rkp_blocked">Provisioning requests are blocked</string>
     <string name="ts_rkp_retry_delay">Retry delay remaining: %1$d s</string>
+    <string name="ts_diagnostics_title">Diagnostics</string>
 </resources>

@@ -299,9 +299,10 @@ private fun TrickyStoreAppSettingsContent(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    BalancedActions(minCellWidth = 96.dp) {
+                    BalancedActions(minCellWidth = 108.dp) {
                         FilterChip(
                             selected = showSystemApps,
+                            shape = RoundedCornerShape(24.dp),
                             onClick = { showSystemApps = !showSystemApps },
                             label = {
                                 Text(

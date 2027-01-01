@@ -40,7 +40,6 @@
 
         <androidx.preference.SwitchPreferenceCompat
             android:key="ts_rkp_enabled"
-            android:icon="@drawable/ic_lock_24dp"
             android:title="@string/ts_rkp_enabled"
             android:summary="@string/ts_rkp_enabled_summary"
             android:persistent="false" />
@@ -50,6 +49,12 @@
             android:icon="@drawable/ic_settings_sync"
             android:title="@string/ts_rkp_provision"
             android:summary="@string/ts_rkp_provision_summary" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="ts_diagnostics_category"
+        android:title="@string/ts_diagnostics_title">
 
         <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_status"
@@ -109,6 +114,7 @@
             android:icon="@drawable/ic_settings_security"
             android:title="@string/ts_verification_mode"
             android:summary="@string/ts_verification_mode_auto"
+            android:shouldDisableView="false"
             android:enabled="false"
             android:selectable="false" />
 
