@@ -12,7 +12,6 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -22,21 +21,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,11 +53,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -73,40 +70,37 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.fragment.app.Fragment
 import com.android.settings.R
+import com.android.settings.custom.spoofing.AppPickerSearchField
+import com.android.settings.custom.spoofing.SpoofingHeaderCard
 import com.android.settingslib.spa.framework.theme.SettingsTheme
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
-import kotlin.math.roundToInt
 
 class UserSelectedAppSpoofSettings : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -173,7 +167,7 @@ private fun brandColorForProfile(profileKey: String, brand: String): Color {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppSpoofingContent(context: Context) {
     val pm = context.packageManager
@@ -186,8 +180,6 @@ private fun AppSpoofingContent(context: Context) {
         }
     }
 
-    val haptic = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
 
     var allApps by remember { mutableStateOf(listOf<AppItem>()) }
     var configuredMap by remember { mutableStateOf(linkedMapOf<String, String>()) }
@@ -293,8 +285,15 @@ private fun AppSpoofingContent(context: Context) {
 
     if (showModelDialog) {
         AlertDialog(
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { showModelDialog = false },
-            title = { Text(stringResource(R.string.user_select_spoofing_profile_title)) },
+            title = {
+                Text(stringResource(
+                    if (editTarget == null) R.string.app_spoofing_manage_profiles
+                    else R.string.user_select_spoofing_profile_title
+                ))
+            },
             text = {
                 Column(
                     modifier = Modifier
@@ -308,7 +307,8 @@ private fun AppSpoofingContent(context: Context) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .heightIn(min = 48.dp)
+                                .clickable(enabled = editTarget != null) {
                                     val target = editTarget ?: return@clickable
                                     configuredMap = LinkedHashMap(configuredMap).apply {
                                         put(target.packageName, value)
@@ -329,7 +329,8 @@ private fun AppSpoofingContent(context: Context) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .heightIn(min = 48.dp)
+                                .clickable(enabled = editTarget != null) {
                                     val target = editTarget ?: return@clickable
                                     configuredMap = LinkedHashMap(configuredMap).apply {
                                         put(target.packageName, profile.id)
@@ -349,7 +350,7 @@ private fun AppSpoofingContent(context: Context) {
                                 showAddCustomProfileDialog = true
                                 showModelDialog = false
                             }) {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Edit, stringResource(R.string.edit), Modifier.size(20.dp))
                             }
                             IconButton(onClick = {
                                 val newList = customProfiles.filter { it.id != profile.id }
@@ -361,17 +362,16 @@ private fun AppSpoofingContent(context: Context) {
                                     persistConfigured()
                                 }
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Delete, stringResource(R.string.remove), Modifier.size(20.dp))
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     TextButton(onClick = {
                         showModelDialog = false
@@ -411,6 +411,8 @@ private fun AppSpoofingContent(context: Context) {
 
     if (showClearAllConfirm) {
         AlertDialog(
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { showClearAllConfirm = false },
             icon = {
                 Icon(
@@ -452,87 +454,29 @@ private fun AppSpoofingContent(context: Context) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceBright
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Apps,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_spoofing_header_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (spoofEnabled) {
-                                    stringResource(R.string.app_spoofing_configured_count, configuredMap.size)
-                                } else {
-                                    stringResource(R.string.app_spoofing_disabled)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = spoofEnabled,
-                        onCheckedChange = { newValue ->
-                            scope.launch {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                            setMasterEnabled(newValue)
-                        },
-                        thumbContent = {
-                            Crossfade(
-                                targetState = spoofEnabled,
-                                animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                                label = "switch_icon"
-                            ) { isChecked ->
-                                if (isChecked) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
+            SpoofingHeaderCard(
+                title = stringResource(R.string.app_spoofing_header_title),
+                subtitle = if (spoofEnabled) {
+                    pluralStringResource(
+                        R.plurals.app_spoofing_configured_apps_count,
+                        configuredMap.size,
+                        configuredMap.size,
                     )
-                }
+                } else {
+                    stringResource(R.string.app_spoofing_disabled)
+                },
+                checked = spoofEnabled,
+                onCheckedChange = { setMasterEnabled(it) },
+            ) {
+                Icon(
+                    Icons.Default.Apps,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp),
+                )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             AnimatedVisibility(
                 visible = spoofEnabled,
@@ -548,41 +492,45 @@ private fun AppSpoofingContent(context: Context) {
                        )
             ) {
                 Column {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Button(
                             onClick = { showAddDialog = true },
-                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_add_apps), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.app_spoofing_add_apps), style = MaterialTheme.typography.labelMedium)
                         }
 
                         OutlinedButton(
-                            onClick = { showModelDialog = true },
-                            modifier = Modifier.weight(1f)
+                            onClick = {
+                                editTarget = null
+                                showModelDialog = true
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_spoofed_model), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.app_spoofing_manage_profiles), style = MaterialTheme.typography.labelMedium)
                         }
 
                         OutlinedButton(
                             onClick = { showClearAllConfirm = true },
-                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error
                             )
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_clear_all), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.app_spoofing_clear_all), style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
@@ -674,7 +622,7 @@ private fun AppSpoofingContent(context: Context) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppConfigCard(
     app: AppItem,
@@ -691,6 +639,8 @@ private fun AppConfigCard(
 
     if (showRemoveConfirm) {
         AlertDialog(
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { showRemoveConfirm = false },
             icon = {
                 Icon(
@@ -730,8 +680,8 @@ private fun AppConfigCard(
                 onClick = { expanded = !expanded },
                 onLongClick = onLongPress
             ),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -751,31 +701,35 @@ private fun AppConfigCard(
                         text = app.label,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = app.packageName,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(tagColor.copy(alpha = 0.15f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = profileLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tagColor,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(tagColor))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = profileLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
@@ -790,12 +744,12 @@ private fun AppConfigCard(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 stringResource(R.string.app_spoofing_spoof_model),
@@ -804,7 +758,7 @@ private fun AppConfigCard(
                             Text(
                                 profileLabel,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = tagColor
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
@@ -818,13 +772,14 @@ private fun AppConfigCard(
                 Text(
                     text = stringResource(R.string.app_spoofing_longpress_hint),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
@@ -848,7 +803,7 @@ private fun AppConfigCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun AddAppDialog(
     allApps: List<AppItem>,
@@ -885,6 +840,8 @@ private fun AddAppDialog(
     var customProfilesList by remember { mutableStateOf(customProfiles) }
 
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = onDismiss,
         title = {
             Row(
@@ -897,10 +854,16 @@ private fun AddAppDialog(
                         Text(stringResource(R.string.app_spoofing_change_app))
                     }
                 } else {
-                    Text(stringResource(R.string.app_spoofing_add_apps))
+                    Text(
+                        text = stringResource(R.string.app_spoofing_add_apps),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                     Box {
                         IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = null)
+                            Icon(Icons.Default.MoreVert, stringResource(
+                                if (showSystemApps) R.string.hide_system_apps else R.string.show_system_apps
+                            ))
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                             DropdownMenuItem(
@@ -928,12 +891,9 @@ private fun AddAppDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (!showProfileSelector) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.search_apps)) }
+                    AppPickerSearchField(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
                     )
 
                     if (filteredApps.isEmpty()) {
@@ -969,25 +929,24 @@ private fun AddAppDialog(
                             }
                         }
                     } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState())
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            filteredApps.forEach { app ->
+                            items(filteredApps, key = { it.packageName }) { app ->
                                 val icon = remember(app.packageName) { app.icon.toBitmap(96, 96).asImageBitmap() }
                                 val isSelected = selectedApp?.packageName == app.packageName
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { selectedApp = app }
+                                        .heightIn(min = 56.dp)
+                                        .clip(RoundedCornerShape(18.dp))
                                         .background(
-                                            if (isSelected)
-                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                            else Color.Transparent,
-                                            RoundedCornerShape(8.dp)
+                                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceContainerLow
                                         )
+                                        .semantics { selected = isSelected }
+                                        .clickable { selectedApp = app }
                                         .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -1000,7 +959,7 @@ private fun AddAppDialog(
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         Text(
                                             app.packageName,
                                             style = MaterialTheme.typography.bodySmall,
@@ -1110,14 +1069,14 @@ private fun AddAppDialog(
                                     customProfileToEdit = profile
                                     showAddCustomProfileDialog = true
                                 }) {
-                                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.Edit, stringResource(R.string.edit), Modifier.size(20.dp))
                                 }
                                 IconButton(onClick = {
                                     val newList = customProfilesList.filter { it.id != profile.id }
                                     onWriteCustomProfiles(newList)
                                     customProfilesList = newList
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.Delete, stringResource(R.string.remove), Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -1127,10 +1086,9 @@ private fun AddAppDialog(
         },
         confirmButton = {
             if (showProfileSelector) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     TextButton(onClick = {
                         customProfileToEdit = null
@@ -1298,8 +1256,15 @@ private fun AddCustomProfileDialog(
     var product by remember(initialProfile) { mutableStateOf(initialProfile?.product ?: "") }
 
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_custom_spoof_profile_title)) },
+        title = {
+            Text(stringResource(
+                if (initialProfile == null) R.string.add_custom_spoof_profile_title
+                else R.string.app_spoofing_edit_profile
+            ))
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -1309,24 +1274,31 @@ private fun AddCustomProfileDialog(
             ) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_name)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = brand, onValueChange = { brand = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_brand)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = manufacturer, onValueChange = { manufacturer = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_manufacturer)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = device, onValueChange = { device = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_device)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = model, onValueChange = { model = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_model)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = fingerprint, onValueChange = { fingerprint = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_fingerprint)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = product, onValueChange = { product = it },
                     label = { Text(stringResource(R.string.custom_spoof_profile_product)) },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },

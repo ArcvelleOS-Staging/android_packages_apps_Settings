@@ -460,6 +460,12 @@
     <string name="app_spoofing_configured_count">%1$d apps Spoofed</string>
     <string name="app_spoofing_disabled">Disabled</string>
     <string name="app_spoofing_add_apps">Add apps</string>
+    <plurals name="app_spoofing_configured_apps_count">
+        <item quantity="one">%1$d app configured</item>
+        <item quantity="other">%1$d apps configured</item>
+    </plurals>
+    <string name="app_spoofing_manage_profiles">Manage profiles</string>
+    <string name="app_spoofing_edit_profile">Edit profile</string>
     <string name="app_spoofing_spoofed_model">Select model</string>
     <string name="app_spoofing_clear_all">Clear all</string>
     <string name="app_spoofing_configured_apps">Configured app list</string>
