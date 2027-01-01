@@ -83,6 +83,14 @@
     <!-- Obscura app details -->
     <string name="obscura_managed_title">Mask all %1$d sensitive keys</string>
     <string name="obscura_managed_summary">%1$d of %2$d managed settings enabled for %3$s</string>
+    <string name="obscura_mock_location_title">Mock Location</string>
+    <string name="obscura_mock_location_summary">Hides mock location developer setting</string>
+    <string name="obscura_hidden_api_policy_title">Hidden API Policy</string>
+    <string name="obscura_hidden_api_policy_summary">Masks debug hidden API exemption policy</string>
+    <string name="obscura_adb_install_verifier_title">ADB Install Verifier</string>
+    <string name="obscura_adb_install_verifier_summary">Masks ADB package verification flag</string>
+    <string name="obscura_input_method_title">Input Method</string>
+    <string name="obscura_input_method_summary">Reports Gboard instead of custom keyboards</string>
 
     <!-- Ignore window secure -->
     <string name="ignore_window_secure_title">Ignore secure window flags</string>

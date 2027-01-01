@@ -186,10 +186,14 @@ private val MANAGED_SPOOF_SETTINGS = setOf(
     "adb_enabled",
     "development_settings_enabled",
     "adb_wifi_enabled",
+    "mock_location",
+    "hidden_api_policy",
     "package_verifier_user_consent",
     "verify_apps_over_usb",
+    "verifier_verify_adb_installs",
     "accessibility_enabled",
     "accessibility_display_inversion_enabled",
+    "default_input_method",
 )
 
 private fun groupedItemShape(index: Int, count: Int): Shape {
@@ -226,10 +230,14 @@ data class ObscuraAppEntry(
     var spoofAdb: Boolean = false,
     var spoofDevOptions: Boolean = false,
     var spoofWirelessDebug: Boolean = false,
+    var spoofMockLocation: Boolean = false,
+    var spoofHiddenApiPolicy: Boolean = false,
     var spoofPkgVerifier: Boolean = false,
     var spoofUsbVerify: Boolean = false,
+    var spoofAdbInstallVerify: Boolean = false,
     var spoofAccessibility: Boolean = false,
     var spoofInversion: Boolean = false,
+    var spoofInputMethod: Boolean = false,
     val extraSpoofSettings: Set<String> = emptySet(),
     val extraRestrictedGids: Set<Int> = emptySet(),
 )
@@ -497,10 +505,14 @@ private val ObscuraAppEntry.managedSpoofCount: Int
         spoofAdb,
         spoofDevOptions,
         spoofWirelessDebug,
+        spoofMockLocation,
+        spoofHiddenApiPolicy,
         spoofPkgVerifier,
         spoofUsbVerify,
+        spoofAdbInstallVerify,
         spoofAccessibility,
         spoofInversion,
+        spoofInputMethod,
     ).count { it }
 
 val ObscuraAppEntry.spoofCount: Int
@@ -777,10 +789,14 @@ private fun ObscuraAppSettingsContent(
                             if (entry.spoofAdb) add("adb_enabled")
                             if (entry.spoofDevOptions) add("development_settings_enabled")
                             if (entry.spoofWirelessDebug) add("adb_wifi_enabled")
+                            if (entry.spoofMockLocation) add("mock_location")
+                            if (entry.spoofHiddenApiPolicy) add("hidden_api_policy")
                             if (entry.spoofPkgVerifier) add("package_verifier_user_consent")
                             if (entry.spoofUsbVerify) add("verify_apps_over_usb")
+                            if (entry.spoofAdbInstallVerify) add("verifier_verify_adb_installs")
                             if (entry.spoofAccessibility) add("accessibility_enabled")
                             if (entry.spoofInversion) add("accessibility_display_inversion_enabled")
+                            if (entry.spoofInputMethod) add("default_input_method")
                         }
                         obscuraManager.setAppConfig(
                             entry.packageName,
@@ -885,10 +901,14 @@ private fun ObscuraAppSettingsContent(
                                 spoofAdb = "adb_enabled" in enabledSpoofs,
                                 spoofDevOptions = "development_settings_enabled" in enabledSpoofs,
                                 spoofWirelessDebug = "adb_wifi_enabled" in enabledSpoofs,
+                                spoofMockLocation = "mock_location" in enabledSpoofs,
+                                spoofHiddenApiPolicy = "hidden_api_policy" in enabledSpoofs,
                                 spoofPkgVerifier = "package_verifier_user_consent" in enabledSpoofs,
                                 spoofUsbVerify = "verify_apps_over_usb" in enabledSpoofs,
+                                spoofAdbInstallVerify = "verifier_verify_adb_installs" in enabledSpoofs,
                                 spoofAccessibility = "accessibility_enabled" in enabledSpoofs,
                                 spoofInversion = "accessibility_display_inversion_enabled" in enabledSpoofs,
+                                spoofInputMethod = "default_input_method" in enabledSpoofs,
                                 extraSpoofSettings = enabledSpoofs - MANAGED_SPOOF_SETTINGS,
                                 extraRestrictedGids = if (isIsolatedApp) {
                                     restrictedGids - (ObscuraManager.STORAGE_GIDS.toSet() + ObscuraManager.GID_INET)
@@ -2349,10 +2369,14 @@ private fun ObscuraSpoofPane(
                         spoofAdb = next,
                         spoofDevOptions = next,
                         spoofWirelessDebug = next,
+                        spoofMockLocation = next,
+                        spoofHiddenApiPolicy = next,
                         spoofPkgVerifier = next,
                         spoofUsbVerify = next,
+                        spoofAdbInstallVerify = next,
                         spoofAccessibility = next,
                         spoofInversion = next,
+                        spoofInputMethod = next,
                     )
                 )
             },
@@ -2362,6 +2386,18 @@ private fun ObscuraSpoofPane(
             Triple(Icons.Rounded.Code, "ADB Debugging" to "Reports USB debugging as off", app.spoofAdb) to { v: Boolean -> onUpdate(app.copy(spoofAdb = v)) },
             Triple(Icons.Rounded.DeveloperMode, "Developer Options" to "Hides Developer options availability", app.spoofDevOptions) to { v: Boolean -> onUpdate(app.copy(spoofDevOptions = v)) },
             Triple(Icons.Rounded.Wifi, "Wireless Debugging" to "Reports ADB over Wi-Fi as off", app.spoofWirelessDebug) to { v: Boolean -> onUpdate(app.copy(spoofWirelessDebug = v)) },
+            Triple(
+                Icons.Rounded.Public,
+                stringResource(R.string.obscura_mock_location_title) to
+                    stringResource(R.string.obscura_mock_location_summary),
+                app.spoofMockLocation,
+            ) to { v: Boolean -> onUpdate(app.copy(spoofMockLocation = v)) },
+            Triple(
+                Icons.Rounded.Tune,
+                stringResource(R.string.obscura_hidden_api_policy_title) to
+                    stringResource(R.string.obscura_hidden_api_policy_summary),
+                app.spoofHiddenApiPolicy,
+            ) to { v: Boolean -> onUpdate(app.copy(spoofHiddenApiPolicy = v)) },
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2382,8 +2418,20 @@ private fun ObscuraSpoofPane(
         val securityTiles = listOf(
             Triple(Icons.Rounded.VerifiedUser, "Package Verifier" to "Masks Play Protect install verifier check", app.spoofPkgVerifier) to { v: Boolean -> onUpdate(app.copy(spoofPkgVerifier = v)) },
             Triple(Icons.Rounded.Usb, "USB App Verification" to "Masks USB APK verification flag", app.spoofUsbVerify) to { v: Boolean -> onUpdate(app.copy(spoofUsbVerify = v)) },
+            Triple(
+                Icons.Rounded.Security,
+                stringResource(R.string.obscura_adb_install_verifier_title) to
+                    stringResource(R.string.obscura_adb_install_verifier_summary),
+                app.spoofAdbInstallVerify,
+            ) to { v: Boolean -> onUpdate(app.copy(spoofAdbInstallVerify = v)) },
             Triple(Icons.Rounded.AccessibilityNew, "Accessibility & Listeners" to "Hides active accessibility & notification listeners", app.spoofAccessibility) to { v: Boolean -> onUpdate(app.copy(spoofAccessibility = v)) },
             Triple(Icons.Rounded.InvertColors, "Color Inversion" to "Masks display color inversion state", app.spoofInversion) to { v: Boolean -> onUpdate(app.copy(spoofInversion = v)) },
+            Triple(
+                Icons.Rounded.Apps,
+                stringResource(R.string.obscura_input_method_title) to
+                    stringResource(R.string.obscura_input_method_summary),
+                app.spoofInputMethod,
+            ) to { v: Boolean -> onUpdate(app.copy(spoofInputMethod = v)) },
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
