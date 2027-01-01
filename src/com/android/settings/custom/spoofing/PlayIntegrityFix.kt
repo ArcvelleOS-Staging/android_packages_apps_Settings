@@ -37,6 +37,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private var detailsExpanded = false
     private var activeConfigData: Map<String, String> = emptyMap()
 
     private enum class PifChannel { LATEST_RELEASE, QPR, CANARY }
@@ -92,6 +93,12 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         addPreferencesFromResource(R.xml.play_integrity_fix)
+        detailsExpanded = savedInstanceState?.getBoolean(STATE_DETAILS_EXPANDED) == true
+        findPreference<Preference>("pif_details_toggle")?.setOnPreferenceClickListener {
+            detailsExpanded = !detailsExpanded
+            populateConfigDetails(activeConfigData)
+            true
+        }
 
         findPreference<Preference>("pif_fetch_auto")?.setOnPreferenceClickListener {
             fetchAutomaticProfile()
@@ -120,6 +127,11 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         refreshStatus()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_DETAILS_EXPANDED, detailsExpanded)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
@@ -140,18 +152,22 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     ?.let { it.isNotEmpty() && it != "0" && !it.equals("false", ignoreCase = true) } != true
             val providerSpoofed = activeConfigData["spoofProvider"]
                 ?.let { it == "1" || it.equals("true", ignoreCase = true) } == true
-            // Keep the full property values in the details section below.
-            activePref?.title = getString(R.string.pif_active_config)
-            val baseSummary = model.takeIf { it.isNotBlank() }
-                ?: getString(R.string.pif_config_loaded)
-            val warnings = buildList {
-                if (vendingDisabled) add("spoofVendingBuild=false (Play Store shows real device fingerprint)")
-                if (providerSpoofed) add("spoofProvider=true (blocks TrickyStore Strong Integrity)")
-            }
-            activePref?.summary = if (warnings.isEmpty()) baseSummary else "$baseSummary\n${warnings.joinToString("\n")}"
+            val label = model.trim().lineSequence().first()
+            activePref?.summary = buildList {
+                add(when {
+                    label.isBlank() -> getString(R.string.pif_config_loaded)
+                    label.codePointCount(0, label.length) > 48 ->
+                        label.substring(0, label.offsetByCodePoints(0, 48)) + "…"
+                    else -> label
+                })
+                if (vendingDisabled) add(getString(R.string.pif_store_warning))
+                if (providerSpoofed) add(getString(R.string.pif_provider_warning))
+            }.joinToString("\n")
         } else {
-            activePref?.title = getString(R.string.pif_active_config)
-            activePref?.summary = getString(R.string.pif_no_config)
+            activePref?.summary = getString(
+                if (content.isNullOrBlank()) R.string.pif_no_config
+                else R.string.pif_no_readable_fields
+            )
         }
 
         findPreference<Preference>("pif_delete_config")?.isEnabled = exists
@@ -163,31 +179,39 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         val category = findPreference<PreferenceCategory>("pif_config_details_category") ?: return
         category.removeAll()
 
-        category.isVisible = data.isNotEmpty()
-        if (data.isEmpty()) return
-
-        val displayOrder = listOf(
-            "MODEL", "MANUFACTURER", "BRAND", "PRODUCT", "DEVICE",
-            "FINGERPRINT", "SECURITY_PATCH", "ID", "RELEASE", "DEVICE_INITIAL_SDK_INT"
+        val labels = linkedMapOf(
+            "MODEL" to R.string.pif_field_model,
+            "MANUFACTURER" to R.string.pif_field_manufacturer,
+            "BRAND" to R.string.pif_field_brand,
+            "PRODUCT" to R.string.pif_field_product,
+            "DEVICE" to R.string.pif_field_device,
+            "FINGERPRINT" to R.string.pif_field_fingerprint,
+            "SECURITY_PATCH" to R.string.pif_field_patch,
+            "ID" to R.string.pif_field_build,
+            "RELEASE" to R.string.pif_field_release,
+            "DEVICE_INITIAL_SDK_INT" to R.string.pif_field_first_api,
         )
+        val fields = labels.keys.filter { it in data } + data.keys.filter {
+            it !in labels && !it.startsWith("spoof") && it != "DEBUG" && it != "verboseLogs"
+        }
+        if (fields.isEmpty()) detailsExpanded = false
+        findPreference<Preference>("pif_details_toggle")?.apply {
+            isVisible = fields.isNotEmpty()
+            setTitle(if (detailsExpanded) R.string.pif_hide_details else R.string.pif_show_details)
+        }
+        category.isVisible = detailsExpanded
+        if (!detailsExpanded) return
 
-        for (key in displayOrder) {
-            val value = data[key] ?: continue
+        for (key in fields) {
+            val label = labels[key]?.let { getString(it) } ?: key
+            val value = data.getValue(key).ifBlank { getString(R.string.pif_empty_value) }
             category.addPreference(SpoofingPreference(requireContext()).apply {
-                this.title = key
-                this.summary = value
+                title = label
+                summary = value
                 isSelectable = false
+                isPersistent = false
             })
         }
-
-        data.keys.filter { it !in displayOrder && !it.startsWith("spoof") && it != "DEBUG" && it != "verboseLogs" }
-            .forEach { key ->
-                category.addPreference(SpoofingPreference(requireContext()).apply {
-                    this.title = key
-                    this.summary = data[key]
-                    isSelectable = false
-                })
-            }
     }
 
     private fun showWipePlayStoreDialog() {
@@ -398,6 +422,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     override fun getMetricsCategory(): Int = MetricsProto.MetricsEvent.VIEW_UNKNOWN
 
     companion object {
+        private const val STATE_DETAILS_EXPANDED = "pif_details_expanded"
         private const val TAG = "PlayIntegrityFix"
         private const val PIF_CONFIG_KEY = "spoof_pif_config"
         private const val PIF_CONFIG_NAME = "pif.json"

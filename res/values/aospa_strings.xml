@@ -742,4 +742,21 @@
     <string name="ts_loading_apps">Loading apps…</string>
     <string name="ts_apps_unavailable">Couldn’t load the app list</string>
     <string name="ts_apps_retry">Try again</string>
+    <string name="pif_no_readable_fields">Saved configuration has no readable fields</string>
+    <string name="pif_store_warning">Play Store device information may differ.</string>
+    <string name="pif_provider_warning">A provider override may affect integrity checks.</string>
+    <string name="pif_actions">Manage configuration</string>
+    <string name="pif_show_details">Show configuration details</string>
+    <string name="pif_hide_details">Hide configuration details</string>
+    <string name="pif_field_model">Model</string>
+    <string name="pif_field_manufacturer">Manufacturer</string>
+    <string name="pif_field_brand">Brand</string>
+    <string name="pif_field_product">Product</string>
+    <string name="pif_field_device">Device</string>
+    <string name="pif_field_fingerprint">Build fingerprint</string>
+    <string name="pif_field_patch">Security update</string>
+    <string name="pif_field_build">Build ID</string>
+    <string name="pif_field_release">Android release</string>
+    <string name="pif_field_first_api">Initial API level</string>
+    <string name="pif_empty_value">Not specified</string>
 </resources>

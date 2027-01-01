@@ -29,6 +29,20 @@
             android:selectable="false" />
 
         <com.android.settings.custom.spoofing.SpoofingPreference
+            android:key="pif_details_toggle"
+            android:icon="@drawable/ic_info_outline_24dp"
+            android:title="@string/pif_show_details" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="pif_config_details_category"
+        android:title="@string/pif_config_details" />
+
+    <PreferenceCategory
+        android:key="pif_actions_category"
+        android:title="@string/pif_actions">
+
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_fetch_auto"
             android:icon="@drawable/ic_download_for_offline"
             android:title="@string/pif_fetch_auto"
@@ -62,9 +76,5 @@
             android:title="@string/pif_footer_body"
             android:selectable="false" />
     </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="pif_config_details_category"
-        android:title="@string/pif_config_details" />
 
 </PreferenceScreen>
