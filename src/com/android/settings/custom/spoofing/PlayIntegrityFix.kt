@@ -650,6 +650,36 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             }
         }
 
+        private fun promoteCanonicalPifFields(json: JSONObject) {
+            val aliases = mapOf(
+                "FINGERPRINT" to listOf("fingerprint", "ro.build.fingerprint", "build.fingerprint"),
+                "SECURITY_PATCH" to listOf(
+                    "security_patch", "ro.build.version.security_patch",
+                    "ro.vendor.build.security_patch"
+                ),
+                "MODEL" to listOf("model", "ro.product.model"),
+                "MANUFACTURER" to listOf("manufacturer", "ro.product.manufacturer"),
+                "BRAND" to listOf("brand", "ro.product.brand"),
+                "PRODUCT" to listOf("product", "ro.product.name"),
+                "DEVICE" to listOf("device", "ro.product.device"),
+                "ID" to listOf("id", "ro.build.id"),
+                "RELEASE" to listOf("release", "ro.build.version.release"),
+                "DEVICE_INITIAL_SDK_INT" to listOf(
+                    "device_initial_sdk_int", "api_level",
+                    "ro.product.first_api_level", "ro.board.first_api_level"
+                ),
+            )
+            for ((target, candidates) in aliases) {
+                if (json.optString(target, "").isNotBlank()) continue
+                val promoted = candidates.firstNotNullOfOrNull { key ->
+                    json.optString(key, "").trim().takeIf { it.isNotEmpty() }
+                }
+                if (promoted != null) {
+                    json.put(target, promoted)
+                }
+            }
+        }
+
         /**
          * Normalises an imported PIF payload (JSON, JSONC, or prop-format) to a strict JSON
          * string suitable for storage in Settings.Secure.
@@ -659,7 +689,9 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             if (trimmed.isEmpty()) return "{}"
             val jsonCandidate = stripLeadingJsonComments(trimmed)
             if (jsonCandidate.startsWith("{")) {
-                return JSONObject(stripJsonCommentsAndTrailingCommas(jsonCandidate)).toString(2)
+                val json = JSONObject(stripJsonCommentsAndTrailingCommas(jsonCandidate))
+                promoteCanonicalPifFields(json)
+                return json.toString(2)
             }
             val json = JSONObject()
             trimmed.lines().forEach { line ->
@@ -673,6 +705,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     if (key.isNotEmpty() && value.isNotEmpty()) json.put(key, value)
                 }
             }
+            promoteCanonicalPifFields(json)
             return json.toString(2)
         }
 
