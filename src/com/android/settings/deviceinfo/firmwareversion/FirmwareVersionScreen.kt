@@ -21,7 +21,6 @@ import android.content.Context
 import android.os.Build
 import androidx.fragment.app.Fragment
 import co.aospa.settings.deviceinfo.about.VersionHeaderPreference
-import co.aospa.settings.deviceinfo.firmwareversion.ParanoidAndroidVersionPreference
 import co.aospa.settings.deviceinfo.firmwareversion.ParanoidBasebandVersionPreference
 import com.android.settings.R
 import com.android.settings.Settings.FirmwareVersionActivity
@@ -75,7 +74,6 @@ open class FirmwareVersionScreen : PreferenceScreenMixin, PreferenceSummaryProvi
         preferenceHierarchy(context) {
             +VersionHeaderPreference()
             +FirmwareVersionDetailPreference()
-            +ParanoidAndroidVersionPreference()
             +SecurityPatchLevelPreference()
             +MainlineModuleVersionPreference()
             +ParanoidBasebandVersionPreference()
