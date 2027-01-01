@@ -25,17 +25,19 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Shield
@@ -47,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,12 +58,15 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.internal.logging.nano.MetricsProto
@@ -68,6 +74,7 @@ import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
 import com.android.settings.custom.BalancedActions
 import com.android.settingslib.spa.framework.theme.SettingsTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,6 +191,8 @@ private data class TrickyAppState(
     val mode: TargetMode,
 )
 
+private enum class PickerLoadState { LOADING, READY, FAILED }
+
 @Composable
 private fun TrickyStoreAppSettingsContent(
     context: android.content.Context,
@@ -193,9 +202,11 @@ private fun TrickyStoreAppSettingsContent(
         context.getSystemService(ActivityManager::class.java)
     }
 
-    var searchQuery by remember { mutableStateOf("") }
-    var showSystemApps by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(true) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSystemApps by rememberSaveable { mutableStateOf(false) }
+    var retry by remember { mutableStateOf(0) }
+    var loadState by remember { mutableStateOf(PickerLoadState.LOADING) }
+    val ready = loadState == PickerLoadState.READY
     val allApps = remember { mutableStateListOf<TrickyAppState>() }
     var hiddenTargets by remember { mutableStateOf<Map<String, TargetMode>>(emptyMap()) }
 
@@ -210,53 +221,61 @@ private fun TrickyStoreAppSettingsContent(
         )
     }
 
-    LaunchedEffect(showSystemApps) {
-        isLoading = true
-        val (apps, hiddenMap) = withContext(Dispatchers.IO) {
-            val pm = context.packageManager
-            val stored = Settings.Secure.getString(
-                context.contentResolver, TrickyStoreAppSettings.TARGET_KEY,
-            )
-            val targetMap = TrickyStoreAppSettings.parseTargetList(stored)
-            val targeted = targetMap.keys.toSet()
+    val includeSystem = showSystemApps
+    LaunchedEffect(includeSystem, retry) {
+        val (apps, hiddenMap) = try {
+            withContext(Dispatchers.IO) {
+                val pm = context.packageManager
+                val stored = Settings.Secure.getString(
+                    context.contentResolver, TrickyStoreAppSettings.TARGET_KEY,
+                )
+                val targetMap = TrickyStoreAppSettings.parseTargetList(stored)
+                val targeted = targetMap.keys.toSet()
 
-            val installed = filterInstalledApps(
-                pm = pm,
-                showSystem = showSystemApps,
-                targeted = targeted,
-                extraFilter = { app ->
-                    if (app.packageName in TrickyStoreService.XPOSED_PACKAGES) return@filterInstalledApps false
-                    if (app.packageName in targeted) return@filterInstalledApps true
-                    val isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0
-                    val isSuffixExcluded = EXCLUDED_SUFFIXES.any { app.packageName.contains(it) }
-                    !(isSystem && isSuffixExcluded)
-                },
-            )
-                .sortedWith(targetedFirstComparator(pm, targeted))
-                .map { app ->
-                    TrickyAppState(
-                        entry = AppListEntry(
-                            packageName = app.packageName,
-                            label = pm.getApplicationLabel(app).toString(),
-                            icon = runCatching { pm.getApplicationIcon(app) }.getOrNull(),
-                            isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-                            isSelected = targetMap.containsKey(app.packageName),
-                        ),
-                        mode = targetMap[app.packageName] ?: TargetMode.AUTO,
-                    )
-                }
+                val installed = filterInstalledApps(
+                    pm = pm,
+                    showSystem = includeSystem,
+                    targeted = targeted,
+                    extraFilter = { app ->
+                        if (app.packageName in TrickyStoreService.XPOSED_PACKAGES) return@filterInstalledApps false
+                        if (app.packageName in targeted) return@filterInstalledApps true
+                        val isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                        val isSuffixExcluded = EXCLUDED_SUFFIXES.any { app.packageName.contains(it) }
+                        !(isSystem && isSuffixExcluded)
+                    },
+                )
+                    .sortedWith(targetedFirstComparator(pm, targeted))
+                    .map { app ->
+                        TrickyAppState(
+                            entry = AppListEntry(
+                                packageName = app.packageName,
+                                label = pm.getApplicationLabel(app).toString(),
+                                icon = runCatching { pm.getApplicationIcon(app) }.getOrNull(),
+                                isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                                isSelected = targetMap.containsKey(app.packageName),
+                            ),
+                            mode = targetMap[app.packageName] ?: TargetMode.AUTO,
+                        )
+                    }
 
-            val visiblePkgs = installed.map { it.entry.packageName }.toSet()
-            installed to targetMap.filterKeys { it !in visiblePkgs }
+                val visiblePkgs = installed.map { it.entry.packageName }.toSet()
+                installed to targetMap.filterKeys { it !in visiblePkgs }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("TrickyStoreAppSettings", "Unable to load app list", e)
+            loadState = PickerLoadState.FAILED
+            return@LaunchedEffect
         }
         hiddenTargets = hiddenMap
         allApps.clear()
         allApps.addAll(apps)
-        isLoading = false
+        loadState = PickerLoadState.READY
     }
 
     val filteredApps = remember(searchQuery, allApps.toList()) {
-        val query = searchQuery.lowercase()
+        val query = searchQuery.trim().lowercase()
         allApps.filter { state ->
             query.isEmpty() ||
                 state.entry.label.lowercase().contains(query) ||
@@ -285,10 +304,14 @@ private fun TrickyStoreAppSettingsContent(
                     // No switch — TrickyStore is always active
                     SpoofingHeaderCard(
                         title = stringResource(R.string.ts_manage_target_apps),
-                        subtitle = if (shown < total) {
-                            stringResource(R.string.ts_configured_shown, countLabel, shown)
-                        } else {
-                            countLabel
+                        subtitle = when (loadState) {
+                            PickerLoadState.LOADING -> stringResource(R.string.ts_loading_apps)
+                            PickerLoadState.FAILED -> stringResource(R.string.ts_apps_unavailable)
+                            PickerLoadState.READY -> if (shown < total) {
+                                stringResource(R.string.ts_configured_shown, countLabel, shown)
+                            } else {
+                                countLabel
+                            }
                         },
                     ) {
                         Icon(
@@ -303,31 +326,39 @@ private fun TrickyStoreAppSettingsContent(
 
                     AppPickerSearchField(
                         query = searchQuery,
+                        enabled = ready,
                         onQueryChange = { searchQuery = it },
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    BalancedActions(minCellWidth = 108.dp) {
-                        FilterChip(
-                            selected = showSystemApps,
-                            shape = RoundedCornerShape(24.dp),
-                            onClick = { showSystemApps = !showSystemApps },
-                            label = {
-                                Text(
-                                    stringResource(R.string.show_system_apps),
-                                    textAlign = TextAlign.Center,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    if (showSystemApps) Icons.Default.Check else Icons.Default.Apps,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
+                    val canFilter = loadState != PickerLoadState.LOADING
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = showSystemApps,
+                                enabled = canFilter,
+                                role = Role.Switch,
+                                onValueChange = {
+                                    loadState = PickerLoadState.LOADING
+                                    showSystemApps = it
+                                },
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.show_system_apps),
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            style = MaterialTheme.typography.bodyLarge,
                         )
+                        Switch(checked = showSystemApps, onCheckedChange = null, enabled = canFilter)
+                    }
+
+                    BalancedActions(minCellWidth = 120.dp) {
                         FilledTonalButton(
+                            enabled = ready && filteredApps.any { !it.entry.isSelected },
                             onClick = {
                                 filteredApps.forEach { s ->
                                     val i = allApps.indexOfFirst {
@@ -349,6 +380,7 @@ private fun TrickyStoreAppSettingsContent(
                         }
 
                         OutlinedButton(
+                            enabled = ready,
                             onClick = {
                                 val defaults = TrickyStoreAppSettings.DEFAULT_TARGET_MAP
                                 allApps.indices.forEach { i ->
@@ -381,8 +413,20 @@ private fun TrickyStoreAppSettingsContent(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-            if (isLoading) {
+            if (loadState == PickerLoadState.LOADING) {
                 item { SpoofingLoadingBox(Modifier.padding(vertical = 32.dp)) }
+            } else if (loadState == PickerLoadState.FAILED) {
+                item {
+                    FilledTonalButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            loadState = PickerLoadState.LOADING
+                            retry++
+                        },
+                    ) {
+                        Text(stringResource(R.string.ts_apps_retry))
+                    }
+                }
             } else if (filteredApps.isEmpty()) {
                 item {
                     Text(

@@ -739,4 +739,7 @@
     <string name="always_on_display_schedule_mixed_sunset">Sunset to a custom time</string>
     <string name="always_on_display_schedule_mixed_sunrise">Custom time to sunrise</string>
     <string name="aod_schedule_equal_times">Choose different start and end times.</string>
+    <string name="ts_loading_apps">Loading apps…</string>
+    <string name="ts_apps_unavailable">Couldn’t load the app list</string>
+    <string name="ts_apps_retry">Try again</string>
 </resources>
