@@ -37,6 +37,13 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private val actionSummaries = mapOf(
+        "pif_fetch_auto" to R.string.pif_fetch_auto_summary,
+        "pif_fetch_beta" to R.string.pif_fetch_pixel_beta_summary,
+        "pif_import_config" to R.string.pif_import_config_summary,
+        "pif_delete_config" to R.string.pif_delete_config_summary,
+    )
+    private var inProgress = false
     private var detailsExpanded = false
     private var activeConfigData: Map<String, String> = emptyMap()
 
@@ -49,6 +56,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             result.data?.data?.let { uri ->
                 scope.launch {
                     val context = requireContext()
+                    showProgress("pif_import_config", R.string.pif_importing)
                     try {
                         withContext(Dispatchers.IO) {
                             val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
@@ -84,6 +92,8 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                         throw e
                     } catch (e: Exception) {
                         if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
+                    } finally {
+                        if (isAdded) clearProgress()
                     }
                 }
             }
@@ -137,6 +147,22 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         scope.cancel()
     }
 
+    private fun showProgress(key: String, message: Int) {
+        inProgress = true
+        actionSummaries.keys.forEach { findPreference<Preference>(it)?.isEnabled = false }
+        findPreference<Preference>(key)?.setSummary(message)
+    }
+
+    private fun clearProgress() {
+        inProgress = false
+        actionSummaries.forEach { (key, summaryRes) ->
+            findPreference<Preference>(key)?.apply {
+                setSummary(summaryRes)
+                isEnabled = key != "pif_delete_config" || activeConfigData.isNotEmpty()
+            }
+        }
+    }
+
     private fun refreshStatus() {
         val content = Settings.Secure.getStringForUser(requireContext().contentResolver,
                         PIF_CONFIG_KEY, UserHandle.USER_CURRENT)
@@ -170,7 +196,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             )
         }
 
-        findPreference<Preference>("pif_delete_config")?.isEnabled = exists
+        findPreference<Preference>("pif_delete_config")?.isEnabled = exists && !inProgress
 
         populateConfigDetails(activeConfigData)
     }
@@ -254,10 +280,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     }
 
     private fun fetchAutomaticProfile() {
-        val fetchPref = findPreference<Preference>("pif_fetch_auto") ?: return
-        val actions = listOf("pif_fetch_auto", "pif_fetch_beta", "pif_import_config", "pif_delete_config")
-        actions.forEach { findPreference<Preference>(it)?.isEnabled = false }
-        fetchPref.summary = getString(R.string.pif_fetching)
+        showProgress("pif_fetch_auto", R.string.pif_fetching)
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { fetchAutomaticPif() }
@@ -282,8 +305,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                 if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
                 if (isAdded) {
-                    actions.forEach { findPreference<Preference>(it)?.isEnabled = true }
-                    fetchPref.summary = getString(R.string.pif_fetch_auto_summary)
+                    clearProgress()
                     refreshStatus()
                 }
             }
@@ -312,11 +334,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     }
 
     private fun fetchDevicesForChannel(channel: PifChannel) {
-        val fetchPref = findPreference<Preference>("pif_fetch_beta") ?: return
-        fetchPref.summary = getString(R.string.pif_fetching)
-        fetchPref.isEnabled = false
-        findPreference<Preference>("pif_fetch_auto")?.isEnabled = false
-
+        showProgress("pif_fetch_beta", R.string.pif_fetching)
         scope.launch {
             try {
                 val (devices, apiKey) = withContext(Dispatchers.IO) {
@@ -358,21 +376,13 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             } catch (e: Exception) {
                 if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
-                if (isAdded) {
-                    fetchPref.summary = getString(R.string.pif_fetch_pixel_beta_summary)
-                    fetchPref.isEnabled = true
-                    findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
-                }
+                if (isAdded) clearProgress()
             }
         }
     }
 
     private fun generateAndSavePif(device: PifDevice, channel: PifChannel, apiKey: String?) {
-        val fetchPref = findPreference<Preference>("pif_fetch_beta")
-        fetchPref?.summary = getString(R.string.pif_generating)
-        fetchPref?.isEnabled = false
-        findPreference<Preference>("pif_fetch_auto")?.isEnabled = false
-
+        showProgress("pif_fetch_beta", R.string.pif_generating)
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -406,11 +416,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             } catch (e: Exception) {
                 if (isAdded) toast(getString(R.string.pif_failed, e.message ?: ""))
             } finally {
-                if (isAdded) {
-                    fetchPref?.summary = getString(R.string.pif_fetch_pixel_beta_summary)
-                    fetchPref?.isEnabled = true
-                    findPreference<Preference>("pif_fetch_auto")?.isEnabled = true
-                }
+                if (isAdded) clearProgress()
             }
         }
     }

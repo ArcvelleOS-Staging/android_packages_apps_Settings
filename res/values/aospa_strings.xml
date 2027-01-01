@@ -759,4 +759,5 @@
     <string name="pif_field_release">Android release</string>
     <string name="pif_field_first_api">Initial API level</string>
     <string name="pif_empty_value">Not specified</string>
+    <string name="pif_importing">Reading configuration…</string>
 </resources>
