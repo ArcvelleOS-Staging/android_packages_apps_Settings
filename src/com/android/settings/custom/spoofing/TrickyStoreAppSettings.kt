@@ -9,7 +9,6 @@ package com.android.settings.custom.spoofing
 
 import android.app.ActivityManager
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
@@ -24,11 +23,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,9 +48,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -180,6 +180,7 @@ private data class TrickyAppState(
     val mode: TargetMode,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrickyStoreAppSettingsContent(
     context: android.content.Context,
@@ -263,214 +264,229 @@ private fun TrickyStoreAppSettingsContent(
     val activeCount = allApps.count { it.entry.isSelected }
 
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            // Keep the toolbar reachable without reserving most of a short landscape pane.
+            item {
+                Column {
+                    // No switch — TrickyStore is always active
+                    SpoofingHeaderCard(
+                        title = stringResource(R.string.ts_manage_target_apps),
+                        subtitle = if (activeCount == 0)
+                            stringResource(R.string.ts_no_targets)
+                        else
+                            stringResource(R.string.ts_target_apps_count, activeCount),
+                    ) {
+                        Icon(
+                            Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
 
-            // No switch — TrickyStore is always active
-            SpoofingHeaderCard(
-                title = stringResource(R.string.ts_manage_target_apps),
-                subtitle = if (activeCount == 0)
-                    stringResource(R.string.ts_no_targets)
-                else
-                    stringResource(R.string.ts_target_apps_count, activeCount),
-            ) {
-                Icon(
-                    Icons.Default.Shield,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+                    Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            AppPickerSearchField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilterChip(
-                    selected = showSystemApps,
-                    onClick = { showSystemApps = !showSystemApps },
-                    label = { Text(stringResource(R.string.show_system_apps)) },
-                    leadingIcon = if (showSystemApps) {
-                        {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else null,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        filteredApps.forEach { s ->
-                            val i = allApps.indexOfFirst {
-                                it.entry.packageName == s.entry.packageName }
-                            if (i >= 0 && !allApps[i].entry.isSelected)
-                                allApps[i] = allApps[i].copy(
-                                    entry = allApps[i].entry.copy(isSelected = true))
-                        }
-                        scope.launch(Dispatchers.IO) { saveTargets() }
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.select_all),
-                        style = MaterialTheme.typography.labelMedium,
+                    AppPickerSearchField(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
                     )
-                }
 
-                OutlinedButton(
-                    onClick = {
-                        val defaults = TrickyStoreAppSettings.DEFAULT_TARGET_MAP
-                        allApps.indices.forEach { i ->
-                            val pkg = allApps[i].entry.packageName
-                            allApps[i] = allApps[i].copy(
-                                entry = allApps[i].entry.copy(
-                                    isSelected = pkg in defaults,
-                                ),
-                                mode = defaults[pkg] ?: TargetMode.AUTO,
-                            )
-                        }
-                        val visible = allApps.map { it.entry.packageName }.toSet()
-                        hiddenTargets = defaults.filterKeys { it !in visible }
-                        scope.launch(Dispatchers.IO) {
-                            saveTargets()
-                            killPackages(activityManager, defaults.keys)
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.auto_select),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+                    Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (isLoading) {
-                SpoofingLoadingBox(modifier = Modifier.weight(1f))
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(filteredApps, key = { it.entry.packageName }) { state ->
-                        AppPickerItem(
-                            packageName = state.entry.packageName,
-                            label = state.entry.label,
-                            icon = state.entry.icon,
-                            isSystem = state.entry.isSystem,
-                            checked = state.entry.isSelected,
-                            onToggle = { nowEnabled ->
-                                val i = allApps.indexOfFirst {
-                                    it.entry.packageName == state.entry.packageName }
-                                if (i >= 0) {
-                                    allApps[i] = allApps[i].copy(
-                                        entry = allApps[i].entry.copy(isSelected = nowEnabled),
-                                    )
-                                    scope.launch(Dispatchers.IO) {
-                                        saveTargets()
-                                        stopPackage(activityManager, state.entry.packageName)
-                                    }
-                                }
-                            },
-                            extraContent = if (state.entry.isSelected) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilterChip(
+                            selected = showSystemApps,
+                            onClick = { showSystemApps = !showSystemApps },
+                            label = { Text(stringResource(R.string.show_system_apps)) },
+                            leadingIcon = if (showSystemApps) {
                                 {
-                                    AnimatedVisibility(
-                                        visible = state.entry.isSelected,
-                                        enter = fadeIn(
-                                            MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                                expandVertically(
-                                                    MaterialTheme.motionScheme.defaultSpatialSpec()),
-                                        exit = fadeOut(
-                                            MaterialTheme.motionScheme.fastEffectsSpec()) +
-                                               shrinkVertically(
-                                                   MaterialTheme.motionScheme.fastSpatialSpec()),
-                                    ) {
-                                        Column {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            SingleChoiceSegmentedButtonRow(
-                                                modifier = Modifier.fillMaxWidth()) {
-                                                TargetMode.entries.forEachIndexed { index, mode ->
-                                                    SegmentedButton(
-                                                        selected = state.mode == mode,
-                                                        onClick = {
-                                                            val i = allApps.indexOfFirst {
-                                                                it.entry.packageName ==
-                                                                    state.entry.packageName }
-                                                            if (i >= 0) {
-                                                                allApps[i] = allApps[i].copy(
-                                                                    mode = mode)
-                                                                scope.launch(Dispatchers.IO) {
-                                                                    saveTargets()
-                                                                    stopPackage(
-                                                                        activityManager,
-                                                                        state.entry.packageName,
-                                                                    )
-                                                                }
-                                                            }
-                                                        },
-                                                        shape = SegmentedButtonDefaults.itemShape(
-                                                            index = index,
-                                                            count = TargetMode.entries.size,
-                                                        ),
-                                                        label = {
-                                                            Text(
-                                                                text = when (mode) {
-                                                                    TargetMode.AUTO ->
-                                                                        stringResource(
-                                                                            R.string.ts_mode_auto)
-                                                                    TargetMode.LEAF_HACK ->
-                                                                        stringResource(
-                                                                            R.string.ts_mode_leaf)
-                                                                    TargetMode.CERT_GEN ->
-                                                                        stringResource(
-                                                                            R.string.ts_mode_cert)
-                                                                    TargetMode.SKIP ->
-                                                                        stringResource(
-                                                                            R.string.ts_mode_skip)
-                                                                },
-                                                                style = MaterialTheme.typography
-                                                                    .labelSmall,
-                                                            )
-                                                        },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    Icon(
+                                        Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
                                 }
                             } else null,
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(80.dp)) }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                filteredApps.forEach { s ->
+                                    val i = allApps.indexOfFirst {
+                                        it.entry.packageName == s.entry.packageName }
+                                    if (i >= 0 && !allApps[i].entry.isSelected)
+                                        allApps[i] = allApps[i].copy(
+                                            entry = allApps[i].entry.copy(isSelected = true))
+                                }
+                                scope.launch(Dispatchers.IO) { saveTargets() }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(24.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.select_all),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val defaults = TrickyStoreAppSettings.DEFAULT_TARGET_MAP
+                                allApps.indices.forEach { i ->
+                                    val pkg = allApps[i].entry.packageName
+                                    allApps[i] = allApps[i].copy(
+                                        entry = allApps[i].entry.copy(
+                                            isSelected = pkg in defaults,
+                                        ),
+                                        mode = defaults[pkg] ?: TargetMode.AUTO,
+                                    )
+                                }
+                                val visible = allApps.map { it.entry.packageName }.toSet()
+                                hiddenTargets = defaults.filterKeys { it !in visible }
+                                scope.launch(Dispatchers.IO) {
+                                    saveTargets()
+                                    killPackages(activityManager, defaults.keys)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(24.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.auto_select),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+            if (isLoading) {
+                item { SpoofingLoadingBox(Modifier.padding(vertical = 32.dp)) }
+            } else if (filteredApps.isEmpty()) {
+                item {
+                    Text(
+                        text = if (searchQuery.isBlank()) {
+                            stringResource(R.string.app_spoofing_no_apps_available)
+                        } else {
+                            stringResource(R.string.app_spoofing_no_apps_found, searchQuery)
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                items(filteredApps, key = { it.entry.packageName }) { state ->
+                    AppPickerItem(
+                        packageName = state.entry.packageName,
+                        label = state.entry.label,
+                        icon = state.entry.icon,
+                        isSystem = state.entry.isSystem,
+                        checked = state.entry.isSelected,
+                        onToggle = { nowEnabled ->
+                            val i = allApps.indexOfFirst {
+                                it.entry.packageName == state.entry.packageName }
+                            if (i >= 0) {
+                                allApps[i] = allApps[i].copy(
+                                    entry = allApps[i].entry.copy(isSelected = nowEnabled),
+                                )
+                                scope.launch(Dispatchers.IO) {
+                                    saveTargets()
+                                    stopPackage(activityManager, state.entry.packageName)
+                                }
+                            }
+                        },
+                        extraContent = if (state.entry.isSelected) {
+                            {
+                                AnimatedVisibility(
+                                    visible = state.entry.isSelected,
+                                    enter = fadeIn(
+                                        MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                            expandVertically(
+                                                MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                    exit = fadeOut(
+                                        MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                           shrinkVertically(
+                                               MaterialTheme.motionScheme.fastSpatialSpec()),
+                                ) {
+                                    Column {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            TargetMode.entries.forEach { mode ->
+                                                FilterChip(
+                                                    selected = state.mode == mode,
+                                                    onClick = {
+                                                        val i = allApps.indexOfFirst {
+                                                            it.entry.packageName ==
+                                                                state.entry.packageName }
+                                                        if (i >= 0) {
+                                                            allApps[i] = allApps[i].copy(
+                                                                mode = mode)
+                                                            scope.launch(Dispatchers.IO) {
+                                                                saveTargets()
+                                                                stopPackage(
+                                                                    activityManager,
+                                                                    state.entry.packageName,
+                                                                )
+                                                            }
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(18.dp),
+                                                    leadingIcon = if (state.mode == mode) {
+                                                        { Icon(Icons.Default.Check, null,
+                                                            Modifier.size(16.dp)) }
+                                                    } else null,
+                                                    label = {
+                                                        Text(
+                                                            text = when (mode) {
+                                                                TargetMode.AUTO ->
+                                                                    stringResource(
+                                                                        R.string.ts_mode_auto)
+                                                                TargetMode.LEAF_HACK ->
+                                                                    stringResource(
+                                                                        R.string.ts_mode_leaf)
+                                                                TargetMode.CERT_GEN ->
+                                                                    stringResource(
+                                                                        R.string.ts_mode_cert)
+                                                                TargetMode.SKIP ->
+                                                                    stringResource(
+                                                                        R.string.ts_mode_skip)
+                                                            },
+                                                            style = MaterialTheme.typography
+                                                                .labelSmall,
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else null,
+                    )
                 }
             }
         }
