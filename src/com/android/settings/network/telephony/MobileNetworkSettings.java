@@ -91,7 +91,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
-import androidx.preference.SwitchPreferenceCompat;
+import androidx.preference.TwoStatePreference;
 
 import com.android.settings.R;
 import com.android.settings.Settings.MobileNetworkActivity;
@@ -184,7 +184,7 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
     private static final String BUTTON_CDMA_SUBSCRIPTION_KEY = "cdma_subscription_key";
 
     private static final String KEY_FORCE_LTE_CA = "force_lte_ca";
-    private SwitchPreferenceCompat mForceLteCAPreference;
+    private int mForceLteCASubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
 // QTI_BEGIN: 2024-02-02: Telephony: Update C_IWLAN warning dialog showing criteria
     private static final ExecutorService mExecutor = Executors.newSingleThreadExecutor();
@@ -870,19 +870,6 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
                 setTelephonyAvailabilityStatus(getPreferenceControllersAsList());
 
         super.onCreate(icicle);
-
-        mForceLteCAPreference = findPreference(KEY_FORCE_LTE_CA);
-        mForceLteCAPreference.setOnPreferenceChangeListener((preference, newValue) -> {
-            boolean enabled = (Boolean) newValue;
-            int phoneId = SubscriptionManager.getPhoneId(mSubId);
-            Settings.Global.putInt(
-                getContext().getContentResolver(),
-                Settings.Global.FORCE_LTE_CA + "_" + phoneId,
-                enabled ? 1 : 0
-            );
-            return true;
-        });
-
         if (isUiRestricted()) {
             Log.d(LOG_TAG, "Mobile network page is disallowed.");
             finish();
@@ -904,6 +891,9 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
         mUserManager = (UserManager) context.getSystemService(Context.USER_SERVICE);
         mTelephonyManager = context.getSystemService(TelephonyManager.class)
                 .createForSubscriptionId(mSubId);
+        // QTI shares mSubId between fragment instances. Bind this control to its own page.
+        mForceLteCASubId = mSubId;
+        updateForceLteCAState();
 // QTI_BEGIN: 2024-03-25: Android_UI: Change ext telephony service connection location.
         sExtTelephonyManager = ExtTelephonyManager.getInstance(context);
         sExtTelephonyManager.connectService(mExtTelServiceCallback);
@@ -943,12 +933,10 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
 // QTI_END: 2020-01-26: Telephony: Add support for primary card and subsidy lock
         mMobileNetworkRepository.addRegister(this, this, mSubId);
         mMobileNetworkRepository.updateEntity();
-
-        updateForceLteCAState();
-
         // TODO: remove log after fixing b/182326102
         Log.d(LOG_TAG, "onResume() subId=" + mSubId);
         redrawPreferenceControllers();
+        updateForceLteCAState();
 // QTI_BEGIN: 2024-06-07: Telephony: Fix mobile network setting preferences display issue
         getActivity().registerReceiver(mBroadcastReceiver,
                 new IntentFilter(CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED));
@@ -960,24 +948,44 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
 // QTI_BEGIN: 2020-01-26: Telephony: Add support for primary card and subsidy lock
     }
 
-    private void updateForceLteCAState() {
-        if (mForceLteCAPreference != null) {
-            int phoneId = SubscriptionManager.getPhoneId(mSubId);
-            boolean enabled = Settings.Global.getInt(
-                    getContext().getContentResolver(),
-                    Settings.Global.FORCE_LTE_CA + "_" + phoneId,
-                    0) == 1;
-            mForceLteCAPreference.setChecked(enabled);
+    private int getForceLteCAPhoneId() {
+        if (!SubscriptionManager.isUsableSubscriptionId(mForceLteCASubId)
+                || SubscriptionManager.getSlotIndex(mForceLteCASubId) < 0) {
+            return SubscriptionManager.INVALID_PHONE_INDEX;
         }
+        return SubscriptionManager.getPhoneId(mForceLteCASubId);
+    }
+
+    private void updateForceLteCAState() {
+        if (!isAdded() || isUiRestricted()) return;
+        final TwoStatePreference toggle = findPreference(KEY_FORCE_LTE_CA);
+        if (toggle == null) return;
+
+        final int phoneId = getForceLteCAPhoneId();
+        final boolean available = SubscriptionManager.isValidPhoneId(phoneId);
+        toggle.setVisible(available);
+        if (!available) {
+            toggle.setOnPreferenceChangeListener(null);
+            return;
+        }
+
+        final String key = Settings.Global.FORCE_LTE_CA + "_" + phoneId;
+        toggle.setChecked(Settings.Global.getInt(requireContext().getContentResolver(), key, 0) == 1);
+        toggle.setOnPreferenceChangeListener((preference, newValue) -> {
+            if (!isResumed() || isUiRestricted() || phoneId != getForceLteCAPhoneId()) {
+                return false;
+            }
+            return Settings.Global.putInt(requireContext().getContentResolver(), key,
+                    Boolean.TRUE.equals(newValue) ? 1 : 0);
+        });
     }
 
 // QTI_END: 2020-01-26: Telephony: Add support for primary card and subsidy lock
     private void onSubscriptionDetailChanged() {
         final SubscriptionInfoEntity subscriptionInfoEntity = mSubscriptionInfoEntity;
-        if (subscriptionInfoEntity == null) {
-            return;
-        }
         ThreadUtils.postOnMainThread(() -> {
+            if (isResumed()) updateForceLteCAState();
+            if (subscriptionInfoEntity == null) return;
             if (getActivity() instanceof SettingsActivity activity && !activity.isFinishing()) {
                 // Update the title when SIM stats got changed
                 activity.setTitle(subscriptionInfoEntity.uniqueName);

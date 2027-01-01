@@ -356,8 +356,9 @@
                 android:title="@string/choose_network_title"
                 settings:controller="com.android.settings.network.telephony.gsm.OpenNetworkSelectPagePreferenceController"/>
 
-            <SwitchPreferenceCompat
+            <SwitchPreference
                 android:key="force_lte_ca"
+                android:persistent="false"
                 android:title="@string/force_lte_ca_title"
                 android:summary="@string/force_lte_ca_summary" />
         </PreferenceCategory>
