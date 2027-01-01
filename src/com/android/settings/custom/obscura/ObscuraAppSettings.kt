@@ -2120,6 +2120,11 @@ private fun ObscuraTargetPickerSheet(
     onOpenPresets: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val filterColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+    )
     var scopeSearchQuery by rememberSaveable { mutableStateOf("") }
     var scopeSelectedOnly by remember { mutableStateOf(false) }
     var scopeShowSystem by remember { mutableStateOf(true) }
@@ -2190,6 +2195,7 @@ private fun ObscuraTargetPickerSheet(
                     BalancedActions(minCellWidth = 100.dp) {
                         FilterChip(
                             selected = scopeSelectedOnly,
+                            colors = filterColors,
                             onClick = { scopeSelectedOnly = !scopeSelectedOnly },
                             shape = CircleShape,
                             label = { Text("Selected (${app.scopeList.size})", textAlign = TextAlign.Center) },
@@ -2202,6 +2208,7 @@ private fun ObscuraTargetPickerSheet(
                         )
                         FilterChip(
                             selected = scopeShowSystem,
+                            colors = filterColors,
                             onClick = { scopeShowSystem = !scopeShowSystem },
                             shape = CircleShape,
                             label = { Text("System apps", textAlign = TextAlign.Center) },
@@ -2255,10 +2262,11 @@ private fun ObscuraTargetPickerSheet(
                         shape = shape,
                         colors = CardDefaults.cardColors(
                             containerColor = if (isChecked) {
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+                                MaterialTheme.colorScheme.surfaceContainerHigh
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                                MaterialTheme.colorScheme.surfaceContainer
                             },
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     ) {
                         Row(
