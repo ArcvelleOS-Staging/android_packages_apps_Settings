@@ -24,6 +24,7 @@
     <!-- ArcvelleOS version, specs and maintainer -->
     <co.aospa.settings.deviceinfo.about.AboutHeaderPreference
         android:key="arcvelle_about_header"
+        settings:isPreferenceVisible="false"
         settings:searchable="false"/>
 
     <com.android.settingslib.widget.LayoutPreference

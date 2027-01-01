@@ -23,6 +23,7 @@ import android.app.Activity;
 import android.app.settings.SettingsEnums;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.UserInfo;
 import android.os.Bundle;
 import android.os.UserManager;
@@ -32,10 +33,15 @@ import android.telephony.TelephonyManager;
 // QTI_BEGIN: 2021-07-11: Android_UI: Settings: add sim status listener in about phone
 import android.util.Log;
 // QTI_END: 2021-07-11: Android_UI: Settings: add sim status listener in about phone
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
+import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
@@ -93,6 +99,8 @@ public class MyDeviceInfoFragment extends DashboardFragment
     private static final String LOG_TAG = "MyDeviceInfoFragment";
     private static final String KEY_EID_INFO = "eid_info";
     private static final String KEY_MY_DEVICE_INFO_HEADER = "my_device_info_header";
+    private static final String KEY_OVERVIEW = "arcvelle_about_header";
+    private static final String PREF_SHOW_OVERVIEW = "show_device_overview";
 
 // QTI_BEGIN: 2021-07-11: Android_UI: Settings: add sim status listener in about phone
     private final BroadcastReceiver mSimStateReceiver = new BroadcastReceiver() {
@@ -142,6 +150,46 @@ public class MyDeviceInfoFragment extends DashboardFragment
             // remove the preference created from resource to avoid duplicated key
             preferenceScreen.removePreferenceRecursively(KEY_EID_INFO);
         }
+    }
+
+    private SharedPreferences overviewPreferences() {
+        return requireContext().getSharedPreferences("about_phone", Context.MODE_PRIVATE);
+    }
+
+    private boolean showOverview() {
+        return overviewPreferences().getBoolean(PREF_SHOW_OVERVIEW, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        if (findPreference(KEY_OVERVIEW) == null) {
+            return;
+        }
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+                inflater.inflate(R.menu.about_device_overview, menu);
+                menu.findItem(R.id.action_show_device_overview).setChecked(showOverview());
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() != R.id.action_show_device_overview) {
+                    return false;
+                }
+
+                final boolean show = !showOverview();
+                overviewPreferences().edit().putBoolean(PREF_SHOW_OVERVIEW, show).apply();
+                item.setChecked(show);
+                initHeader();
+                if (show) {
+                    scrollToPreference(KEY_OVERVIEW);
+                }
+                return true;
+            }
+        }, getViewLifecycleOwner(), androidx.lifecycle.Lifecycle.State.RESUMED);
     }
 
     @Override
@@ -284,9 +332,18 @@ public class MyDeviceInfoFragment extends DashboardFragment
 
     private void initHeader() {
         // TODO: Migrate into its own controller.
+        final Preference overview = findPreference(KEY_OVERVIEW);
+        final boolean show = overview != null && showOverview();
+        if (overview != null) {
+            overview.setVisible(show);
+        }
+
         final LayoutPreference headerPreference =
                 getPreferenceScreen().findPreference(KEY_MY_DEVICE_INFO_HEADER);
-        final boolean shouldDisplayHeader = getContext().getResources().getBoolean(
+        if (headerPreference == null) {
+            return;
+        }
+        final boolean shouldDisplayHeader = !show && getContext().getResources().getBoolean(
                 R.bool.config_show_device_header_in_device_info);
         headerPreference.setVisible(shouldDisplayHeader);
         if (!shouldDisplayHeader) {

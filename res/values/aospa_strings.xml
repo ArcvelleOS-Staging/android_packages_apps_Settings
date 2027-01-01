@@ -41,6 +41,9 @@
     <string name="vpn_enforce_dns_title">Disable for VPN</string>
     <string name="vpn_enforce_dns_summary">Disable the private DNS when connected to a VPN and restore upon disconnecting</string>
 
+    <!-- About phone -->
+    <string name="show_device_overview">Show device overview</string>
+
     <!-- ArcvelleOS version -->
     <string name="aospa_version">ArcvelleOS version</string>
 
