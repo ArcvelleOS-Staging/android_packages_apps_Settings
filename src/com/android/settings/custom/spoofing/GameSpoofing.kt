@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -93,7 +92,8 @@ class GameSpoofing : SettingsPreferenceFragment() {
         category.removeAll()
 
         if (gameConfigs.isEmpty()) {
-            category.addPreference(Preference(requireContext()).apply {
+            category.addPreference(SpoofingPreference(requireContext()).apply {
+                setIcon(R.drawable.ic_apps)
                 title = getString(R.string.gs_no_apps)
                 summary = getString(R.string.gs_no_apps_summary)
                 isSelectable = false
@@ -103,7 +103,9 @@ class GameSpoofing : SettingsPreferenceFragment() {
 
         for (game in gameConfigs) {
             val propsText = game.props.entries.joinToString(", ") { "${it.key}=${it.value}" }
-            category.addPreference(Preference(requireContext()).apply {
+            category.addPreference(SpoofingPreference(requireContext()).apply {
+                setIcon(R.drawable.ic_videogame_vd_theme_24)
+                widgetLayoutResource = R.layout.spoofing_destination
                 title = game.appName
                 summary = "${game.packageName}\n$propsText"
                 setOnPreferenceClickListener {
@@ -121,6 +123,7 @@ class GameSpoofing : SettingsPreferenceFragment() {
             getString(R.string.gs_remove),
         )
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_videogame_vd_theme_24)
             .setTitle(game.appName)
             .setItems(options) { _, which ->
                 when (which) {
@@ -149,6 +152,7 @@ class GameSpoofing : SettingsPreferenceFragment() {
                 val availableLabels = availableIdx.map { labels[it] }.toTypedArray()
 
                 AlertDialog.Builder(requireContext())
+                    .setIcon(R.drawable.ic_apps)
                     .setTitle(R.string.gs_select_app)
                     .setItems(availableLabels) { _, which ->
                         val idx = availableIdx[which]
@@ -169,6 +173,7 @@ class GameSpoofing : SettingsPreferenceFragment() {
         val profileNames = PRESET_PROFILES.map { it.first }.toTypedArray()
 
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_devices_other)
             .setTitle(R.string.gs_select_profile)
             .setItems(profileNames) { _, which ->
                 val props = PRESET_PROFILES[which].second
@@ -195,25 +200,49 @@ class GameSpoofing : SettingsPreferenceFragment() {
             setPadding(pad, pad, pad, 0)
         }
 
+        fun addFields(key: EditText, value: EditText) {
+            val gap = (8 * ctx.resources.displayMetrics.density).toInt()
+            val pair = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPaddingRelative(gap, gap, gap, gap)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = gap * 2f
+                    setColor(ctx.getColor(if (ctx.resources.configuration.isNightModeActive) {
+                        android.R.color.system_surface_container_high_dark
+                    } else {
+                        android.R.color.system_surface_container_high_light
+                    }))
+                }
+                addView(key)
+                addView(value)
+            }
+            container.addView(pair, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = gap })
+        }
+
         val keyFields = mutableListOf<Pair<EditText, EditText>>()
         for ((key, value) in game.props) {
             val keyField = EditText(ctx).apply { setText(key); hint = getString(R.string.gs_key) }
             val valueField = EditText(ctx).apply { setText(value); hint = getString(R.string.gs_value) }
-            container.addView(keyField)
-            container.addView(valueField)
+            addFields(keyField, valueField)
             keyFields.add(keyField to valueField)
         }
         if (keyFields.isEmpty()) {
             val keyField = EditText(ctx).apply { hint = "MODEL" }
             val valueField = EditText(ctx).apply { hint = getString(R.string.gs_value) }
-            container.addView(keyField)
-            container.addView(valueField)
+            addFields(keyField, valueField)
             keyFields.add(keyField to valueField)
         }
 
         AlertDialog.Builder(ctx)
+            .setIcon(R.drawable.ic_videogame_vd_theme_24)
             .setTitle(getString(R.string.gs_edit_app, game.appName))
-            .setView(container)
+            .setView(android.widget.ScrollView(ctx).apply {
+                isFillViewport = false
+                addView(container)
+            })
             .setPositiveButton(R.string.gs_save) { _, _ ->
                 val newProps = mutableMapOf<String, String>()
                 for ((kf, vf) in keyFields) {
@@ -234,6 +263,7 @@ class GameSpoofing : SettingsPreferenceFragment() {
 
     private fun showDeleteGameDialog(game: GameConfig) {
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_delete)
             .setTitle(R.string.gs_remove_title)
             .setMessage(getString(R.string.gs_remove_message, game.appName))
             .setPositiveButton(R.string.gs_remove) { _, _ ->

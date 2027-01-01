@@ -166,6 +166,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
         val category = findPreference<PreferenceCategory>("pif_config_details_category") ?: return
         category.removeAll()
 
+        category.isVisible = data.isNotEmpty()
         if (data.isEmpty()) return
 
         val displayOrder = listOf(
@@ -175,7 +176,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
         for (key in displayOrder) {
             val value = data[key] ?: continue
-            category.addPreference(Preference(requireContext()).apply {
+            category.addPreference(SpoofingPreference(requireContext()).apply {
                 this.title = key
                 this.summary = value
                 isSelectable = false
@@ -184,7 +185,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
         data.keys.filter { it !in displayOrder && !it.startsWith("spoof") && it != "DEBUG" && it != "verboseLogs" }
             .forEach { key ->
-                category.addPreference(Preference(requireContext()).apply {
+                category.addPreference(SpoofingPreference(requireContext()).apply {
                     this.title = key
                     this.summary = data[key]
                     isSelectable = false
@@ -195,6 +196,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     private fun showWipePlayStoreDialog() {
         val ctx = context ?: return
         AlertDialog.Builder(ctx)
+            .setIcon(R.drawable.ic_storage)
             .setTitle(R.string.pif_wipe_play_store_title)
             .setMessage(R.string.pif_wipe_play_store_message)
             .setPositiveButton(R.string.pif_wipe_play_store) { _, _ ->
@@ -208,6 +210,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
 
     private fun showDeleteDialog() {
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_delete)
             .setTitle(getString(R.string.pif_delete_title, PIF_CONFIG_NAME))
             .setMessage(R.string.pif_delete_message)
             .setPositiveButton(R.string.pif_delete) { _, _ ->
@@ -273,6 +276,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
             getString(R.string.pif_channel_canary_release)
         )
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_download_for_offline)
             .setTitle(R.string.pif_select_channel)
             .setItems(channels) { _, which ->
                 val channel = when (which) {
@@ -320,6 +324,7 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
                     .let { if (it >= 0) it else 0 }
 
                 AlertDialog.Builder(requireContext())
+                    .setIcon(R.drawable.ic_devices_other)
                     .setTitle(R.string.pif_select_device)
                     .setSingleChoiceItems(modelNames, selectedIdx) { dialog, which ->
                         dialog.dismiss()

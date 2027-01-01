@@ -21,29 +21,34 @@
         android:key="pif_status_category"
         android:title="@string/pif_status">
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_active_config"
+            android:icon="@drawable/ic_phone"
             android:title="@string/pif_active_config"
             android:summary="@string/pif_no_config"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_fetch_auto"
+            android:icon="@drawable/ic_download_for_offline"
             android:title="@string/pif_fetch_auto"
             android:summary="@string/pif_fetch_auto_summary" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_fetch_beta"
+            android:icon="@drawable/ic_devices_other"
             android:title="@string/pif_fetch_pixel_beta"
             android:summary="@string/pif_fetch_pixel_beta_summary" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_import_config"
+            android:icon="@drawable/ic_folder_vd_theme_24"
             android:title="@string/pif_import_config"
             android:summary="@string/pif_import_config_summary" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="pif_delete_config"
+            android:icon="@drawable/ic_delete"
             android:title="@string/pif_delete_config"
             android:summary="@string/pif_delete_config_summary" />
     </PreferenceCategory>

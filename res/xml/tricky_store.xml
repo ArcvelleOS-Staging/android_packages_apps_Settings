@@ -21,13 +21,15 @@
         android:key="ts_keybox_category"
         android:title="@string/ts_keybox_management">
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_import_keybox"
+            android:icon="@drawable/ic_vpn_key"
             android:title="@string/ts_import_keybox"
             android:summary="@string/ts_no_keybox" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_delete_keybox"
+            android:icon="@drawable/ic_delete"
             android:title="@string/ts_delete_keybox"
             android:summary="@string/ts_delete_keybox_summary" />
     </PreferenceCategory>
@@ -38,41 +40,48 @@
 
         <androidx.preference.SwitchPreferenceCompat
             android:key="ts_rkp_enabled"
+            android:icon="@drawable/ic_lock_24dp"
             android:title="@string/ts_rkp_enabled"
             android:summary="@string/ts_rkp_enabled_summary"
             android:persistent="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_provision"
+            android:icon="@drawable/ic_settings_sync"
             android:title="@string/ts_rkp_provision"
             android:summary="@string/ts_rkp_provision_summary" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_status"
+            android:icon="@drawable/ic_info_outline_24dp"
             android:title="@string/ts_rkp_status"
             android:summary="@string/ts_rkp_unavailable"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_certificates"
+            android:icon="@drawable/ic_security_lock_24dp"
             android:title="@string/ts_rkp_certificates"
             android:summary="@string/ts_rkp_unavailable"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_integrity"
+            android:icon="@drawable/ic_fingerprint_24dp"
             android:title="@string/ts_rkp_integrity"
             android:summary="@string/ts_rkp_integrity_not_checked"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_conflicts"
+            android:icon="@drawable/ic_device_diagnostics"
             android:title="@string/ts_rkp_conflicts"
             android:summary="@string/ts_rkp_conflict_unavailable"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_rkp_diagnostics"
+            android:icon="@drawable/ic_history"
             android:title="@string/ts_rkp_diagnostics"
             android:summary="@string/ts_rkp_diagnostics_summary" />
     </PreferenceCategory>
@@ -81,26 +90,31 @@
         android:key="ts_target_category"
         android:title="@string/ts_target_configuration">
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_manage_targets"
+            android:icon="@drawable/ic_apps"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/ts_manage_target_apps"
             android:summary="@string/ts_no_targets"
             android:fragment="com.android.settings.custom.spoofing.TrickyStoreAppSettings" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_import_targets"
+            android:icon="@drawable/ic_folder_vd_theme_24"
             android:title="@string/ts_import_target_list"
             android:summary="@string/ts_import_target_list_summary" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_verification_mode"
+            android:icon="@drawable/ic_settings_security"
             android:title="@string/ts_verification_mode"
             android:summary="@string/ts_verification_mode_auto"
             android:enabled="false"
             android:selectable="false" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="ts_security_patch"
+            android:icon="@drawable/ic_settings_about_device"
             android:title="@string/ts_security_patch"
             android:summary="@string/ts_no_patch" />
     </PreferenceCategory>

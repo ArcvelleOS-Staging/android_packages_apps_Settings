@@ -198,6 +198,7 @@ class TrickyStore : SettingsPreferenceFragment() {
 
     private fun showDeleteKeyboxDialog() {
         AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_delete)
             .setTitle(R.string.ts_delete_keybox_title)
             .setMessage(R.string.ts_delete_keybox_message)
             .setPositiveButton(R.string.delete) { _, _ ->
@@ -226,9 +227,11 @@ class TrickyStore : SettingsPreferenceFragment() {
             setText(current)
             hint = getString(R.string.ts_patch_date_hint)
             inputType = android.text.InputType.TYPE_CLASS_TEXT
-            setPadding(48, 24, 48, 24)
+            val inset = (16 * resources.displayMetrics.density).toInt()
+            setPaddingRelative(inset, inset / 2, inset, inset / 2)
         }
         val dialog = AlertDialog.Builder(requireContext())
+            .setIcon(R.drawable.ic_settings_about_device)
             .setTitle(R.string.ts_security_patch)
             .setView(input)
             .setPositiveButton(android.R.string.ok, null)

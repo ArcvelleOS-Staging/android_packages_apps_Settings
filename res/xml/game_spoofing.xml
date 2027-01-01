@@ -19,18 +19,21 @@
 
     <SwitchPreferenceCompat
         android:key="gs_enabled"
+        android:icon="@drawable/ic_videogame_vd_theme_24"
         android:title="@string/gs_enable"
         android:summary="@string/gs_enable_summary"
         android:defaultValue="false" />
 
-    <Preference
+    <com.android.settings.custom.spoofing.SpoofingPreference
         android:key="gs_add_game"
+        android:icon="@drawable/ic_add_circle"
         android:title="@string/gs_add_app"
         android:summary="@string/gs_add_app_summary"
         android:dependency="gs_enabled" />
 
-    <Preference
+    <com.android.settings.custom.spoofing.SpoofingPreference
         android:key="gs_reload"
+        android:icon="@drawable/ic_sync"
         android:title="@string/gs_reload"
         android:summary="@string/gs_reload_summary"
         android:dependency="gs_enabled" />
