@@ -9,20 +9,26 @@
         android:key="system_spoof_category"
         android:title="@string/spoof_integrity_category">
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="tricky_store"
+            android:icon="@drawable/ic_vpn_key"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/tricky_store_title"
             android:summary="@string/tricky_store_summary"
             android:fragment="com.android.settings.custom.spoofing.TrickyStore" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="play_integrity_fix"
+            android:icon="@drawable/ic_fingerprint_24dp"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/play_integrity_fix_title"
             android:summary="@string/play_integrity_fix_summary"
             android:fragment="com.android.settings.custom.spoofing.PlayIntegrityFix" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="obscura_settings"
+            android:icon="@drawable/ic_security_lock_24dp"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/obscura_title"
             android:summary="@string/obscura_summary"
             android:fragment="com.android.settings.custom.obscura.ObscuraAppSettings" />
@@ -32,14 +38,18 @@
         android:key="device_identity_category"
         android:title="@string/spoof_device_identity_category">
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="user_selectable_app_spoofing"
+            android:icon="@drawable/ic_apps"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/user_selectable_app_spoofing_title"
             android:summary="@string/user_selectable_app_spoofing_summary"
             android:fragment="com.android.settings.system.spoofing.UserSelectedAppSpoofSettings" />
 
-        <Preference
+        <com.android.settings.custom.spoofing.SpoofingPreference
             android:key="game_spoofing"
+            android:icon="@drawable/ic_videogame_vd_theme_24"
+            android:widgetLayout="@layout/spoofing_destination"
             android:title="@string/game_spoofing_title"
             android:summary="@string/game_spoofing_summary"
             android:fragment="com.android.settings.custom.spoofing.GameSpoofing" />
@@ -51,6 +61,7 @@
 
         <co.aospa.framework.preference.SecureSettingSwitchPreference
             android:key="spoof_pif_photos"
+            android:icon="@drawable/ic_photo_library"
             android:title="@string/spoof_google_photos_label"
             android:summary="@string/pif_spoof_photos_summary"
             android:defaultValue="true" />
