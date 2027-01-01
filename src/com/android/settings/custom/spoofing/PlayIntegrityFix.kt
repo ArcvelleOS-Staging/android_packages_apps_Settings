@@ -150,13 +150,18 @@ class PlayIntegrityFix : SettingsPreferenceFragment() {
     private fun showProgress(key: String, message: Int) {
         inProgress = true
         actionSummaries.keys.forEach { findPreference<Preference>(it)?.isEnabled = false }
-        findPreference<Preference>(key)?.setSummary(message)
+        // Keep progress readable even though the action cannot be tapped again.
+        findPreference<Preference>(key)?.apply {
+            shouldDisableView = false
+            setSummary(message)
+        }
     }
 
     private fun clearProgress() {
         inProgress = false
         actionSummaries.forEach { (key, summaryRes) ->
             findPreference<Preference>(key)?.apply {
+                shouldDisableView = true
                 setSummary(summaryRes)
                 isEnabled = key != "pif_delete_config" || activeConfigData.isNotEmpty()
             }
