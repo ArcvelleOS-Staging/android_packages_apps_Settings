@@ -157,6 +157,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -164,6 +165,7 @@ import androidx.lifecycle.lifecycleScope
 import com.android.internal.logging.nano.MetricsProto
 import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
+import com.android.settings.custom.BalancedActions
 import com.android.settings.custom.spoofing.APP_ICON_SIZE_CARD
 import com.android.settings.custom.spoofing.APP_ICON_SIZE_LIST
 import com.android.settings.custom.spoofing.AppIconOrPlaceholder
@@ -945,6 +947,29 @@ private fun ObscuraAppSettingsContent(
     val selectedApp = allApps.find { it.packageName == selectedAppPackage }
     var listFilter by rememberSaveable { mutableStateOf(ObscuraListFilter.ALL) }
 
+    // Keep toolbar ownership outside Crossfade so a departing page cannot reset the new one.
+    var requestResetTrigger by remember(selectedApp?.packageName) { mutableStateOf(0) }
+    if (selectedApp != null) {
+        val detail = selectedApp
+        BackHandler { selectedAppPackage = null }
+        DisposableEffect(detail.packageName, detail.label, detail.isConfigured) {
+            val act = activityProvider()
+            val prevTitle = act?.title
+            val toolbar = act?.findViewById<Toolbar>(R.id.action_bar)
+            act?.title = detail.label
+            toolbar?.setNavigationOnClickListener { selectedAppPackage = null }
+            onBindDetailBar(
+                { selectedAppPackage = null },
+                if (detail.isConfigured) ({ requestResetTrigger += 1 }) else null,
+            )
+            onDispose {
+                onBindDetailBar(null, null)
+                act?.title = prevTitle ?: context.getString(R.string.obscura_title)
+                toolbar?.setNavigationOnClickListener { act.onNavigateUp() }
+            }
+        }
+    }
+
     Crossfade(
         targetState = selectedApp?.packageName,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -956,29 +981,14 @@ private fun ObscuraAppSettingsContent(
             else -> allApps.find { it.packageName == packageName }
         }
         if (detail != null) {
-            var requestResetTrigger by remember(detail.packageName) { mutableStateOf(0) }
-            BackHandler { selectedAppPackage = null }
-            DisposableEffect(detail.packageName, detail.label, detail.isConfigured) {
-                val act = activityProvider()
-                val prevTitle = act?.title
-                val toolbar = act?.findViewById<Toolbar>(R.id.action_bar)
-                act?.title = detail.label
-                toolbar?.setNavigationOnClickListener { selectedAppPackage = null }
-                onBindDetailBar(
-                    { selectedAppPackage = null },
-                    if (detail.isConfigured) ({ requestResetTrigger += 1 }) else null,
-                )
-                onDispose {
-                    onBindDetailBar(null, null)
-                    act?.title = prevTitle ?: context.getString(R.string.obscura_title)
-                    toolbar?.setNavigationOnClickListener { act.onNavigateUp() }
-                }
-            }
             ObscuraAppDetailScreen(
                 app = detail,
                 allApps = allApps,
-                externalResetTrigger = requestResetTrigger,
-                onUpdate = { updated -> if (!isLoading) saveEntry(updated) },
+                externalResetTrigger =
+                    if (packageName == selectedApp?.packageName) requestResetTrigger else 0,
+                onUpdate = { updated ->
+                    if (!isLoading && updated.packageName == selectedAppPackage) saveEntry(updated)
+                },
             )
         } else {
             ObscuraAppListScreen(
@@ -1222,18 +1232,24 @@ private fun ObscuraAppListScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    BalancedActions {
                         FilterChip(
                             selected = listFilter == ObscuraListFilter.ALL,
                             onClick = { onSelectListFilter(ObscuraListFilter.ALL) },
                             shape = CircleShape,
-                            label = { Text("All apps", style = MaterialTheme.typography.labelMedium) },
-                            leadingIcon = if (listFilter == ObscuraListFilter.ALL) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            label = {
+                                Text(
+                                    "All apps",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    textAlign = TextAlign.Center,
+                                )
+                            },
+                            leadingIcon = {
+                                ObscuraFilterIcon(
+                                    isSelected = listFilter == ObscuraListFilter.ALL,
+                                    icon = Icons.Rounded.Apps,
+                                )
+                            },
                         )
                         FilterChip(
                             selected = listFilter == ObscuraListFilter.CONFIGURED,
@@ -1248,20 +1264,33 @@ private fun ObscuraAppListScreen(
                                 Text(
                                     "Configured ($configuredCount)",
                                     style = MaterialTheme.typography.labelMedium,
+                                    textAlign = TextAlign.Center,
                                 )
                             },
-                            leadingIcon = if (listFilter == ObscuraListFilter.CONFIGURED) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            leadingIcon = {
+                                ObscuraFilterIcon(
+                                    isSelected = listFilter == ObscuraListFilter.CONFIGURED,
+                                    icon = Icons.Rounded.Tune,
+                                )
+                            },
                         )
                         FilterChip(
                             selected = showSystemApps,
                             onClick = onToggleShowSystemApps,
                             shape = CircleShape,
-                            label = { Text("System apps", style = MaterialTheme.typography.labelMedium) },
-                            leadingIcon = if (showSystemApps) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            label = {
+                                Text(
+                                    "System apps",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    textAlign = TextAlign.Center,
+                                )
+                            },
+                            leadingIcon = {
+                                ObscuraFilterIcon(
+                                    isSelected = showSystemApps,
+                                    icon = Icons.Rounded.DeveloperMode,
+                                )
+                            },
                         )
                     }
 
@@ -1296,6 +1325,15 @@ private fun ObscuraAppListScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ObscuraFilterIcon(isSelected: Boolean, icon: ImageVector) {
+    Icon(
+        imageVector = if (isSelected) Icons.Rounded.Check else icon,
+        contentDescription = null,
+        modifier = Modifier.size(FilterChipDefaults.IconSize),
+    )
 }
 
 // Keep each group balanced as available width and the user's font scale change.
@@ -1614,13 +1652,15 @@ private fun ObscuraAppDetailScreen(
                             }
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        val cm = context.getSystemService(ClipboardManager::class.java)
-                                        cm?.setPrimaryClip(ClipData.newPlainText("Package", app.packageName))
-                                        Toast.makeText(context, "Package name copied", Toast.LENGTH_SHORT).show()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = stringResource(android.R.string.copy),
+                                    ) {
+                                        context.getSystemService(ClipboardManager::class.java)
+                                            ?.setPrimaryClip(ClipData.newPlainText(app.label, app.packageName))
                                     }
-                                    .padding(vertical = 2.dp),
+                                    .heightIn(min = 48.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
@@ -1634,12 +1674,11 @@ private fun ObscuraAppDetailScreen(
                                 )
                                 Icon(
                                     imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = "Copy package name",
+                                    contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(13.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
                             StatusBadge(
                                 text = when {
                                     app.isProtected -> "Protection active"
@@ -1662,20 +1701,16 @@ private fun ObscuraAppDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
+                    BalancedActions(minCellWidth = 92.dp) {
                         if (app.hasLauncherActivity && (app.isHidden || app.isLauncherHidden)) {
                             Button(
                                 onClick = { launchApp(context, app.packageName) },
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Launch")
+                                Text("Launch", textAlign = TextAlign.Center)
                             }
                         }
                         FilledTonalButton(
@@ -1688,21 +1723,21 @@ private fun ObscuraAppDetailScreen(
                                 ).show()
                             },
                             shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Rounded.Close, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Force stop")
+                            Text("Force stop", textAlign = TextAlign.Center)
                         }
                         OutlinedButton(
                             onClick = { showResetDialog = true },
                             enabled = app.isConfigured,
                             shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Reset")
+                            Text("Reset", textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -1751,7 +1786,9 @@ private fun ObscuraAppDetailScreen(
                         )
                         Text(
                             text = badge,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                textDirection = TextDirection.ContentOrLtr,
+                            ),
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -1803,10 +1840,7 @@ private fun ObscuraAppDetailScreen(
             otherApps = otherApps,
             onDismiss = { showTargetPickerSheet = false },
             onUpdate = onUpdate,
-            onOpenPresets = {
-                showTargetPickerSheet = false
-                showPresetDialog = true
-            },
+            onOpenPresets = { showPresetDialog = true },
         )
     }
 
@@ -1921,31 +1955,21 @@ private fun ObscuraScopePane(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SectionLabel("PACKAGE DISCOVERY MODE", includeBottomPadding = false)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                ) {
-                    modeOptions.forEachIndexed { index, (mode, label) ->
-                        val shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            modeOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        }
+                BalancedActions(minCellWidth = 88.dp, spacing = 4.dp) {
+                    modeOptions.forEach { (mode, label) ->
                         ToggleButton(
                             checked = app.scopeMode == mode,
                             onCheckedChange = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onUpdate(app.copy(scopeMode = mode))
                             },
-                            modifier = Modifier.weight(1f),
-                            shapes = shapes,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             colors = ToggleButtonDefaults.tonalToggleButtonColors(),
                         ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -2010,19 +2034,20 @@ private fun ObscuraScopePane(
                             }
                         }
 
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        BalancedActions(minCellWidth = 104.dp) {
                             if (isBlacklist) {
                                 FilledTonalButton(
                                     onClick = onOpenPresets,
                                     shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 ) {
                                     Icon(Icons.Rounded.Shield, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Presets", style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        "Presets",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             } else {
                                 val nonPresetUserPkgs = remember(otherApps) {
@@ -2035,10 +2060,15 @@ private fun ObscuraScopePane(
                                     onClick = { onUpdate(app.copy(scopeList = app.scopeList + nonPresetUserPkgs)) },
                                     enabled = !nonPresetUserPkgs.all { it in app.scopeList },
                                     shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 ) {
                                     Icon(Icons.Rounded.Apps, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("All user apps", style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        "All user apps",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                                 if (presetsInScopeCount > 0) {
                                     OutlinedButton(
@@ -2049,10 +2079,15 @@ private fun ObscuraScopePane(
                                             onUpdate(app.copy(scopeList = cleaned))
                                         },
                                         shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                     ) {
                                         Icon(Icons.Rounded.DeleteSweep, null, Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Remove presets ($presetsInScopeCount)", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            "Remove presets ($presetsInScopeCount)",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            textAlign = TextAlign.Center,
+                                        )
                                     }
                                 }
                             }
@@ -2061,10 +2096,15 @@ private fun ObscuraScopePane(
                                 OutlinedButton(
                                     onClick = { onUpdate(app.copy(scopeList = emptySet())) },
                                     shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 ) {
                                     Icon(Icons.Rounded.DeleteSweep, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Clear", style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        "Clear",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             }
                         }
@@ -2223,34 +2263,37 @@ private fun ObscuraTargetPickerSheet(
                         placeholder = stringResource(R.string.search_apps),
                     )
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    BalancedActions(minCellWidth = 100.dp) {
                         FilterChip(
                             selected = scopeSelectedOnly,
                             onClick = { scopeSelectedOnly = !scopeSelectedOnly },
                             shape = CircleShape,
-                            label = { Text("Selected (${app.scopeList.size})") },
-                            leadingIcon = if (scopeSelectedOnly) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            label = { Text("Selected (${app.scopeList.size})", textAlign = TextAlign.Center) },
+                            leadingIcon = {
+                                ObscuraFilterIcon(
+                                    isSelected = scopeSelectedOnly,
+                                    icon = Icons.Rounded.DoneAll,
+                                )
+                            },
                         )
                         FilterChip(
                             selected = scopeShowSystem,
                             onClick = { scopeShowSystem = !scopeShowSystem },
                             shape = CircleShape,
-                            label = { Text("System apps") },
-                            leadingIcon = if (scopeShowSystem) {
-                                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            label = { Text("System apps", textAlign = TextAlign.Center) },
+                            leadingIcon = {
+                                ObscuraFilterIcon(
+                                    isSelected = scopeShowSystem,
+                                    icon = Icons.Rounded.DeveloperMode,
+                                )
+                            },
                         )
                         if (app.scopeMode == ObscuraManager.SCOPE_MODE_BLACKLIST) {
                             FilterChip(
                                 selected = false,
                                 onClick = onOpenPresets,
                                 shape = CircleShape,
-                                label = { Text("Presets") },
+                                label = { Text("Presets", textAlign = TextAlign.Center) },
                                 leadingIcon = { Icon(Icons.Rounded.Shield, null, Modifier.size(FilterChipDefaults.IconSize)) },
                             )
                         }
@@ -2888,17 +2931,14 @@ private fun PresetPickerDialog(
                                 placeholder = stringResource(R.string.search_apps),
                             )
 
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = "${selectedPackages.size} selected",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                BalancedActions {
                                     TextButton(
                                         onClick = {
                                             selectableVisible.forEach { pkg ->
