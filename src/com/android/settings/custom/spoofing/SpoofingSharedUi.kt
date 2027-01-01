@@ -228,10 +228,10 @@ fun SpoofingHeaderCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (checked == false) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
+            containerColor = when (checked) {
+                null -> MaterialTheme.colorScheme.surfaceContainer
+                true -> MaterialTheme.colorScheme.secondaryContainer
+                false -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
         ),
     ) {

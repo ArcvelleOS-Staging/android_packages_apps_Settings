@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -197,6 +198,11 @@ private enum class PickerLoadState { LOADING, READY, FAILED }
 private fun TrickyStoreAppSettingsContent(
     context: android.content.Context,
 ) {
+    val modeColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+    )
     val scope = rememberCoroutineScope()
     val activityManager = remember {
         context.getSystemService(ActivityManager::class.java)
@@ -481,6 +487,7 @@ private fun TrickyStoreAppSettingsContent(
                                                 val isSelected = state.mode == mode
                                                 FilterChip(
                                                     selected = isSelected,
+                                                    colors = modeColors,
                                                     onClick = {
                                                         val i = allApps.indexOfFirst {
                                                             it.entry.packageName ==

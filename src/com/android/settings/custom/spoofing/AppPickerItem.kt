@@ -63,10 +63,12 @@ fun AppPickerItem(
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
             ),
         shape = RoundedCornerShape(22.dp),
-        color = if (checked)
-            MaterialTheme.colorScheme.secondaryContainer
-        else
-            MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (checked) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             modifier = Modifier
