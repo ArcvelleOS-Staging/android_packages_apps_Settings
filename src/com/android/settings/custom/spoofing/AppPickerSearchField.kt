@@ -34,6 +34,7 @@ fun AppPickerSearchField(
     enabled: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
+    val colors = MaterialTheme.colorScheme
     TextField(
         value = query,
         onValueChange = onQueryChange,
@@ -55,8 +56,12 @@ fun AppPickerSearchField(
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         shape = RoundedCornerShape(28.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = colors.surfaceContainerHigh,
+            unfocusedContainerColor = if (colors.surfaceContainer == colors.surface) {
+                colors.surfaceContainerLow
+            } else {
+                colors.surfaceContainer
+            },
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,

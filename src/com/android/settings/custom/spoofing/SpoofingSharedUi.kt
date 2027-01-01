@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,6 +85,10 @@ internal const val APP_ICON_SIZE_LIST = 32   // compact picker list rows
 internal const val APP_ICON_SIZE_CARD = 40   // app cards (SensorBlock, configured lists)
 internal const val APP_ICON_SIZE_LARGE = 42  // IdleManager AppConfigCard
 internal const val APP_ICON_SIZE_RECORD = 36 // IdleManager EnforcementRecordCard
+
+// The black theme can map the page and its standard containers to the same color.
+internal val ColorScheme.appPickerSurface: Color
+    get() = if (surfaceContainer == surface) surfaceContainerHigh else surfaceContainer
 
 // ---------------------------------------------------------------------------
 // stopPackage — replaces the identical try/catch in every screen
@@ -229,7 +235,7 @@ fun SpoofingHeaderCard(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = when (checked) {
-                null -> MaterialTheme.colorScheme.surfaceContainer
+                null -> MaterialTheme.colorScheme.appPickerSurface
                 true -> MaterialTheme.colorScheme.secondaryContainer
                 false -> MaterialTheme.colorScheme.surfaceContainerHigh
             },

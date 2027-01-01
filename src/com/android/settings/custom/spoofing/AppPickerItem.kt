@@ -64,7 +64,7 @@ fun AppPickerItem(
             ),
         shape = RoundedCornerShape(22.dp),
         color = if (checked) {
-            MaterialTheme.colorScheme.surfaceContainer
+            MaterialTheme.colorScheme.appPickerSurface
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
