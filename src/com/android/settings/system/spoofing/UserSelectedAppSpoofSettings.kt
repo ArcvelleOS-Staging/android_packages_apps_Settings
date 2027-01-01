@@ -24,8 +24,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,7 +50,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -75,6 +73,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,16 +82,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.fragment.app.Fragment
 import com.android.settings.R
+import com.android.settings.custom.BalancedActions
 import com.android.settings.custom.spoofing.AppPickerSearchField
 import com.android.settings.custom.spoofing.SpoofingHeaderCard
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -167,7 +169,7 @@ private fun brandColorForProfile(profileKey: String, brand: String): Color {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppSpoofingContent(context: Context) {
     val pm = context.packageManager
@@ -369,21 +371,19 @@ private fun AppSpoofingContent(context: Context) {
                 }
             },
             confirmButton = {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TextButton(onClick = {
-                        showModelDialog = false
-                        showAddCustomProfileDialog = true
-                    }) {
-                        Text(stringResource(R.string.add_new_spoof_profile))
-                    }
-                    TextButton(onClick = { showModelDialog = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
+                TextButton(onClick = {
+                    customProfileToEdit = null
+                    showModelDialog = false
+                    showAddCustomProfileDialog = true
+                }) {
+                    Text(stringResource(R.string.add_new_spoof_profile))
                 }
-            }
+            },
+            dismissButton = {
+                TextButton(onClick = { showModelDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
         )
     }
 
@@ -392,7 +392,11 @@ private fun AppSpoofingContent(context: Context) {
         AddCustomProfileDialog(
             context = context,
             initialProfile = customProfileToEdit,
-            onDismiss = { showAddCustomProfileDialog = false },
+            onDismiss = {
+                showAddCustomProfileDialog = false
+                customProfileToEdit = null
+                showModelDialog = true
+            },
             onSave = { newProfile ->
                 val updatedProfiles = if (customProfileToEdit != null) {
                     customProfiles.map { if (it.id == newProfile.id) newProfile else it }
@@ -492,21 +496,19 @@ private fun AppSpoofingContent(context: Context) {
                        )
             ) {
                 Column {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    BalancedActions(minCellWidth = 92.dp) {
                         Button(
                             onClick = { showAddDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_add_apps), style = MaterialTheme.typography.labelMedium)
+                            ProfileActionLabel(
+                                Icons.Default.Add,
+                                stringResource(R.string.app_spoofing_add_apps),
+                            )
                         }
 
                         OutlinedButton(
@@ -514,23 +516,27 @@ private fun AppSpoofingContent(context: Context) {
                                 editTarget = null
                                 showModelDialog = true
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp)
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_manage_profiles), style = MaterialTheme.typography.labelMedium)
+                            ProfileActionLabel(
+                                Icons.Default.Apps,
+                                stringResource(R.string.app_spoofing_manage_profiles),
+                            )
                         }
 
                         OutlinedButton(
                             onClick = { showClearAllConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.app_spoofing_clear_all), style = MaterialTheme.typography.labelMedium)
+                            ProfileActionLabel(
+                                Icons.Default.Delete,
+                                stringResource(R.string.app_spoofing_clear_all),
+                            )
                         }
                     }
 
@@ -548,7 +554,7 @@ private fun AppSpoofingContent(context: Context) {
                         Column {
                             configuredMap.entries.toList().forEach { (pkg, profile) ->
                                 val app = allApps.find { it.packageName == pkg }
-                                if (app != null) {
+                                if (app != null) key(pkg) {
                                     val customProfile = customProfiles.find { it.id == profile }
                                     val displayLabel = customProfile?.name ?: profileLabelMap[profile] ?: profile
                                     val tagColor = brandColorForProfile(profile, customProfile?.brand ?: "")
@@ -622,7 +628,20 @@ private fun AppSpoofingContent(context: Context) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ProfileActionLabel(icon: ImageVector, label: String) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppConfigCard(
     app: AppItem,
@@ -777,14 +796,9 @@ private fun AppConfigCard(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            BalancedActions(minCellWidth = 120.dp, spacing = 8.dp) {
                 OutlinedButton(
                     onClick = { showRemoveConfirm = true },
-                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
@@ -793,7 +807,7 @@ private fun AppConfigCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.remove))
                 }
-                FilledTonalButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.edit))
@@ -803,7 +817,7 @@ private fun AppConfigCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddAppDialog(
     allApps: List<AppItem>,
@@ -821,6 +835,8 @@ private fun AddAppDialog(
     var selectedApp by remember { mutableStateOf<AppItem?>(null) }
     var selectedProfile by remember { mutableStateOf<String?>(null) }
     var showProfileSelector by remember { mutableStateOf(false) }
+    val appListState = rememberLazyListState()
+    val profileScrollState = rememberScrollState()
     var showAddCustomProfileDialog by remember { mutableStateOf(false) }
     var customProfileToEdit by remember { mutableStateOf<CustomSpoofProfile?>(null) }
 
@@ -842,7 +858,9 @@ private fun AddAppDialog(
     AlertDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (showProfileSelector) showProfileSelector = false else onDismiss()
+        },
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -930,6 +948,7 @@ private fun AddAppDialog(
                         }
                     } else {
                         LazyColumn(
+                            state = appListState,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -1002,7 +1021,7 @@ private fun AddAppDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(profileScrollState)
                     ) {
                         addableProfiles.forEach { profile ->
                             val customProfile = customProfilesList.find { it.id == profile }
@@ -1086,43 +1105,32 @@ private fun AddAppDialog(
         },
         confirmButton = {
             if (showProfileSelector) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TextButton(onClick = {
-                        customProfileToEdit = null
-                        showAddCustomProfileDialog = true
-                    }) {
-                        Text(stringResource(R.string.add_new_spoof_profile))
-                    }
-                    TextButton(onClick = { showProfileSelector = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
+                TextButton(onClick = {
+                    customProfileToEdit = null
+                    showAddCustomProfileDialog = true
+                }) {
+                    Text(stringResource(R.string.add_new_spoof_profile))
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                TextButton(
+                    onClick = {
+                        val app = selectedApp ?: return@TextButton
+                        val profile = selectedProfile ?: "None"
+                        onAppAdded(app, profile)
+                    },
+                    enabled = selectedApp != null
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
-                        onClick = {
-                            val app = selectedApp ?: return@TextButton
-                            val profile = selectedProfile ?: "None"
-                            onAppAdded(app, profile)
-                        },
-                        enabled = selectedApp != null
-                    ) {
-                        Text(stringResource(R.string.add))
-                    }
+                    Text(stringResource(R.string.add))
                 }
             }
         },
-        dismissButton = null
+        dismissButton = {
+            TextButton(onClick = {
+                if (showProfileSelector) showProfileSelector = false else onDismiss()
+            }) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
     )
 
     if (showAddCustomProfileDialog) {
@@ -1130,7 +1138,10 @@ private fun AddAppDialog(
         AddCustomProfileDialog(
             context = currentCtx,
             initialProfile = customProfileToEdit,
-            onDismiss = { showAddCustomProfileDialog = false },
+            onDismiss = {
+                showAddCustomProfileDialog = false
+                customProfileToEdit = null
+            },
             onSave = { newProfile ->
                 val updatedProfiles = if (customProfileToEdit != null) {
                     customProfilesList.map { if (it.id == newProfile.id) newProfile else it }
