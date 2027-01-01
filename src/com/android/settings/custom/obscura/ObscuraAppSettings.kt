@@ -492,7 +492,7 @@ private fun getAppPresetCategory(packageName: String): PresetCategory? {
     return null
 }
 
-val ObscuraAppEntry.spoofCount: Int
+private val ObscuraAppEntry.managedSpoofCount: Int
     get() = listOf(
         spoofAdb,
         spoofDevOptions,
@@ -501,7 +501,21 @@ val ObscuraAppEntry.spoofCount: Int
         spoofUsbVerify,
         spoofAccessibility,
         spoofInversion,
-    ).count { it } + extraSpoofSettings.size
+    ).count { it }
+
+val ObscuraAppEntry.spoofCount: Int
+    get() = managedSpoofCount + extraSpoofSettings.size
+
+private val ObscuraAppEntry.spoofProgress: String
+    get() = buildString {
+        append(managedSpoofCount)
+        append('/')
+        append(MANAGED_SPOOF_SETTINGS.size)
+        if (extraSpoofSettings.isNotEmpty()) {
+            append(" +")
+            append(extraSpoofSettings.size)
+        }
+    }
 
 val ObscuraAppEntry.hasSpoof: Boolean
     get() = spoofCount > 0
@@ -1433,7 +1447,7 @@ private fun ObscuraAppListItem(
                         }
                         if (entry.hasSpoof) {
                             StatusBadge(
-                                text = "Spoof (${entry.spoofCount}/7)",
+                                text = "Spoof (${entry.spoofProgress})",
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                             )
@@ -1525,13 +1539,7 @@ private fun ObscuraAppDetailScreen(
             .sortedWith(compareBy({ it.isSystem }, { it.label.lowercase() }))
     }
 
-    val allManagedSpoofsEnabled = app.spoofAdb &&
-        app.spoofDevOptions &&
-        app.spoofWirelessDebug &&
-        app.spoofPkgVerifier &&
-        app.spoofUsbVerify &&
-        app.spoofAccessibility &&
-        app.spoofInversion
+    val allManagedSpoofsEnabled = app.managedSpoofCount == MANAGED_SPOOF_SETTINGS.size
 
     val sandboxCount = if (app.isIsolated) {
         listOf(app.restrictInternet, app.restrictStorage, app.forceDataIsolation).count { it }
@@ -1693,7 +1701,7 @@ private fun ObscuraAppDetailScreen(
                         ObscuraManager.SCOPE_MODE_WHITELIST -> "White (${app.scopeList.size})"
                         else -> "Off"
                     }
-                    ObscuraDetailTab.SPOOF -> "${app.spoofCount}/7"
+                    ObscuraDetailTab.SPOOF -> app.spoofProgress
                     ObscuraDetailTab.SANDBOX -> if (app.isIsolated) "${sandboxCount.coerceAtLeast(1)} on" else "Off"
                     ObscuraDetailTab.CONCEAL -> if (concealCount > 0) "$concealCount on" else "Off"
                 }
@@ -2326,8 +2334,13 @@ private fun ObscuraSpoofPane(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExpressiveSwitchTile(
             icon = Icons.Rounded.DoneAll,
-            title = "Mask all 7 sensitive keys",
-            subtitle = "${app.spoofCount} of 7 settings currently spoofed for ${app.label}",
+            title = stringResource(R.string.obscura_managed_title, MANAGED_SPOOF_SETTINGS.size),
+            subtitle = stringResource(
+                R.string.obscura_managed_summary,
+                app.managedSpoofCount,
+                MANAGED_SPOOF_SETTINGS.size,
+                app.label,
+            ),
             checked = allManagedSpoofsEnabled,
             shape = RoundedCornerShape(24.dp),
             onCheckedChange = { next ->

@@ -80,6 +80,10 @@
     <string name="miscellaneous_pairip_activity_block_title">Block PairIP license verification</string>
     <string name="miscellaneous_pairip_activity_block_summary">Prevent Play Store apps from launching the \"Get this app from Play\" screen when not installed by the Play Store</string>
 
+    <!-- Obscura app details -->
+    <string name="obscura_managed_title">Mask all %1$d sensitive keys</string>
+    <string name="obscura_managed_summary">%1$d of %2$d managed settings enabled for %3$s</string>
+
     <!-- Ignore window secure -->
     <string name="ignore_window_secure_title">Ignore secure window flags</string>
     <string name="ignore_window_secure_summary">Remove screenshot and screenrecord restrictions for all apps. This can be convenient in some cases but may lead to privacy leaks.</string>
