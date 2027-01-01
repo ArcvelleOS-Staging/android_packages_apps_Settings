@@ -20,6 +20,7 @@ import android.app.settings.SettingsEnums
 import android.content.Context
 import android.os.Build
 import androidx.fragment.app.Fragment
+import co.aospa.settings.deviceinfo.about.VersionHeaderPreference
 import co.aospa.settings.deviceinfo.firmwareversion.ParanoidAndroidVersionPreference
 import co.aospa.settings.deviceinfo.firmwareversion.ParanoidBasebandVersionPreference
 import com.android.settings.R
@@ -72,6 +73,7 @@ open class FirmwareVersionScreen : PreferenceScreenMixin, PreferenceSummaryProvi
 
     override fun getPreferenceHierarchy(context: Context, coroutineScope: CoroutineScope) =
         preferenceHierarchy(context) {
+            +VersionHeaderPreference()
             +FirmwareVersionDetailPreference()
             +ParanoidAndroidVersionPreference()
             +SecurityPatchLevelPreference()
